@@ -1,0 +1,160 @@
+{
+  "clips": [
+    {
+      "clip_id": "slot_morning",
+      "category": "time_slot",
+      "en": "Morning",
+      "ta": "காலை"
+    },
+    {
+      "clip_id": "slot_afternoon",
+      "category": "time_slot",
+      "en": "Afternoon",
+      "ta": "மதியம்"
+    },
+    {
+      "clip_id": "slot_night",
+      "category": "time_slot",
+      "en": "Night",
+      "ta": "இரவு"
+    },
+    {
+      "clip_id": "slot_bedtime",
+      "category": "time_slot",
+      "en": "Bedtime",
+      "ta": "படுக்கும் நேரம்"
+    },
+    {
+      "clip_id": "id_blue_circle",
+      "category": "identity",
+      "en": "Blue Circle medicine",
+      "ta": "நீல வட்ட மருந்து"
+    },
+    {
+      "clip_id": "id_orange_triangle",
+      "category": "identity",
+      "en": "Orange Triangle medicine",
+      "ta": "ஆரஞ்சு முக்கோண மருந்து"
+    },
+    {
+      "clip_id": "id_green_square",
+      "category": "identity",
+      "en": "Green Square medicine",
+      "ta": "பச்சை சதுர மருந்து"
+    },
+    {
+      "clip_id": "id_purple_diamond",
+      "category": "identity",
+      "en": "Purple Diamond medicine",
+      "ta": "ஊதா வைர மருந்து"
+    },
+    {
+      "clip_id": "id_red_star",
+      "category": "identity",
+      "en": "Red Star medicine",
+      "ta": "சிவப்பு நட்சத்திர மருந்து"
+    },
+    {
+      "clip_id": "qty_1_tablet",
+      "category": "quantity",
+      "en": "One tablet",
+      "ta": "ஒரு மாத்திரை"
+    },
+    {
+      "clip_id": "qty_2_tablets",
+      "category": "quantity",
+      "en": "Two tablets",
+      "ta": "இரண்டு மாத்திரைகள்"
+    },
+    {
+      "clip_id": "qty_1_capsule",
+      "category": "quantity",
+      "en": "One capsule",
+      "ta": "ஒரு காப்சூல்"
+    },
+    {
+      "clip_id": "qty_2_capsules",
+      "category": "quantity",
+      "en": "Two capsules",
+      "ta": "இரண்டு காப்சூல்கள்"
+    },
+    {
+      "clip_id": "food_before",
+      "category": "food_rule",
+      "en": "Before eating",
+      "ta": "சாப்பிடுவதற்கு முன்"
+    },
+    {
+      "clip_id": "food_after",
+      "category": "food_rule",
+      "en": "After eating",
+      "ta": "சாப்பிட்ட பிறகு"
+    },
+    {
+      "clip_id": "food_anytime",
+      "category": "food_rule",
+      "en": "Anytime with water",
+      "ta": "எப்போது வேண்டுமானாலும் தண்ணீருடன்"
+    },
+    {
+      "clip_id": "state_empty_scan",
+      "category": "safety_prompt",
+      "en": "Tap the camera to scan your prescription.",
+      "ta": "உங்கள் மருந்துச் சீட்டை ஸ்கேன் செய்ய கேமராவைத் தட்டவும்."
+    },
+    {
+      "clip_id": "state_pending_qr",
+      "category": "safety_prompt",
+      "en": "Please show this screen to your pharmacist.",
+      "ta": "தயவுசெய்து இந்த திரையை உங்கள் மருந்தகரிடம் காட்டவும்."
+    },
+    {
+      "clip_id": "state_idle_ok",
+      "category": "safety_prompt",
+      "en": "Nothing to take right now. Wait for the next bell.",
+      "ta": "இப்போது சாப்பிட எதுவும் இல்லை. அடுத்த மணி ஓசைக்காக காத்திருக்கவும்."
+    },
+    {
+      "clip_id": "state_done",
+      "category": "safety_prompt",
+      "en": "Done. Well done.",
+      "ta": "முடிந்தது. நன்று."
+    },
+    {
+      "clip_id": "state_repeat_q",
+      "category": "safety_prompt",
+      "en": "If you already took this medicine, tap the green circle. If not, take it now.",
+      "ta": "நீங்கள் ஏற்கனவே இந்த மருந்தைச் சாப்பிட்டிருந்தால், பச்சை வட்டத்தைத் தட்டவும். இல்லையென்றால், இப்போது சாப்பிடவும்."
+    },
+    {
+      "clip_id": "state_expired_q",
+      "category": "safety_prompt",
+      "en": "That time has passed. Did you already take it earlier? Do not take it now.",
+      "ta": "அந்த நேரம் கடந்துவிட்டது. நீங்கள் ஏற்கனவே சாப்பிட்டீர்களா? இப்போது சாப்பிட வேண்டாம்."
+    },
+    {
+      "clip_id": "state_expired_high_risk",
+      "category": "safety_prompt",
+      "en": "That time has passed. Please ask your pharmacist before taking the next dose.",
+      "ta": "அந்த நேரம் கடந்துவிட்டது. அடுத்த டோஸ் எடுப்பதற்கு முன் மருந்தகரிடம் கேட்கவும்."
+    },
+    {
+      "clip_id": "state_rejected",
+      "category": "safety_prompt",
+      "en": "Your prescription needs to be checked. Please visit your pharmacist.",
+      "ta": "உங்கள் மருந்துச் சீட்டை சரிபார்க்க வேண்டும். தயவுசெய்து மருந்தகத்தை அணுகவும்."
+    },
+    {
+      "clip_id": "state_stop",
+      "category": "safety_prompt",
+      "en": "Stop taking this medicine now.",
+      "ta": "இப்போது இந்த மருந்தை உட்கொள்வதை நிறுத்தவும்."
+    },
+    {
+      "clip_id": "scope_guard",
+      "category": "safety_prompt",
+      "en": "Only take medicines with a matching sticker.",
+      "ta": "பொருத்தமான ஸ்டிக்கர் உள்ள மருந்துகளை மட்டுமே உட்கொள்ளவும்."
+    }
+  ]
+}

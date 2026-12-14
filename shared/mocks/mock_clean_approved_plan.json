@@ -1,0 +1,52 @@
+{
+  "plan_id": "plan_mocks_001",
+  "patient_id": "patient_42",
+  "issued_at": "2024-06-01T08:00:00Z",
+  "medicines": [
+    {
+      "med_id": "med_01",
+      "identity_id": "blue_circle",
+      "form": "tablet",
+      "slots": [
+        {
+          "time_slot": "morning",
+          "scheduled_time": "08:30",
+          "grace_minutes": 120,
+          "quantity": 1,
+          "food_rule": "after_food",
+          "audio_clip_ids": ["slot_morning", "id_blue_circle", "qty_1_tablet", "food_after"]
+        },
+        {
+          "time_slot": "bedtime",
+          "scheduled_time": "20:30",
+          "grace_minutes": 120,
+          "quantity": 1,
+          "food_rule": "after_food",
+          "audio_clip_ids": ["slot_bedtime", "id_blue_circle", "qty_1_tablet", "food_after"]
+        }
+      ],
+      "duration_days": 5,
+      "dispensed_quantity": 10,
+      "high_risk": false
+    },
+    {
+      "med_id": "med_02",
+      "identity_id": "orange_triangle",
+      "form": "capsule",
+      "slots": [
+        {
+          "time_slot": "morning",
+          "scheduled_time": "08:00",
+          "grace_minutes": 120,
+          "quantity": 1,
+          "food_rule": "before_food",
+          "audio_clip_ids": ["slot_morning", "id_orange_triangle", "qty_1_capsule", "food_before"]
+        }
+      ],
+      "duration_days": 10,
+      "dispensed_quantity": 10,
+      "high_risk": false
+    }
+  ],
+  "signature": "3f8a9c1e2b7d5f4a0e9c8b7d6f5a4b3c2d1e0f9a8b7c6d5e4f3a2b1c0d9e8f7a"
+}

@@ -1,0 +1,72 @@
+{
+  "identities": [
+    {
+      "identity_id": "blue_circle",
+      "color_name": "Blue",
+      "shape_name": "Circle",
+      "hex_code": "#2563EB",
+      "badge_svg": "badge_blue_circle.svg",
+      "strip_svg": "strip_blue_circle.svg",
+      "audio_clip_id": "id_blue_circle"
+    },
+    {
+      "identity_id": "orange_triangle",
+      "color_name": "Orange",
+      "shape_name": "Triangle",
+      "hex_code": "#EA580C",
+      "badge_svg": "badge_orange_triangle.svg",
+      "strip_svg": "strip_orange_triangle.svg",
+      "audio_clip_id": "id_orange_triangle"
+    },
+    {
+      "identity_id": "green_square",
+      "color_name": "Green",
+      "shape_name": "Square",
+      "hex_code": "#16A34A",
+      "badge_svg": "badge_green_square.svg",
+      "strip_svg": "strip_green_square.svg",
+      "audio_clip_id": "id_green_square"
+    },
+    {
+      "identity_id": "purple_diamond",
+      "color_name": "Purple",
+      "shape_name": "Diamond",
+      "hex_code": "#9333EA",
+      "badge_svg": "badge_purple_diamond.svg",
+      "strip_svg": "strip_purple_diamond.svg",
+      "audio_clip_id": "id_purple_diamond"
+    },
+    {
+      "identity_id": "red_star",
+      "color_name": "Red",
+      "shape_name": "Star",
+      "hex_code": "#DC2626",
+      "badge_svg": "badge_red_star.svg",
+      "strip_svg": "strip_red_star.svg",
+      "audio_clip_id": "id_red_star"
+    }
+  ],
+  "time_slots": {
+    "morning": "time_sunrise.svg",
+    "afternoon": "time_sun.svg",
+    "night": "time_moon.svg",
+    "bedtime": "time_bed_moon.svg"
+  },
+  "food_rules": {
+    "before_food": "food_before.svg",
+    "after_food": "food_after.svg",
+    "anytime": "food_water.svg"
+  },
+  "forms": {
+    "tablet": "form_tablet.svg",
+    "capsule": "form_capsule.svg"
+  },
+  "ui_states": {
+    "done": "done_tick.svg",
+    "missed": "missed_cross.svg",
+    "stop": "stop_hand.svg",
+    "pharmacist_help": "pharmacist_help.svg",
+    "speaker": "speaker_play.svg",
+    "camera": "camera_scan.svg"
+  }
+}

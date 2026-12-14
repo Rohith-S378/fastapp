@@ -1,0 +1,78 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "MaatraContract",
+  "description": "Canonical schema contracts for Maatra upload, claim, approved plan, and adherence logs",
+  "definitions": {
+    "SlotSchedule": {
+      "type": "object",
+      "required": ["time_slot", "scheduled_time", "grace_minutes", "quantity", "food_rule", "audio_clip_ids"],
+      "properties": {
+        "time_slot": { "type": "string", "enum": ["morning", "afternoon", "night", "bedtime"] },
+        "scheduled_time": { "type": "string", "pattern": "^([01]\\d|2[0-3]):([0-5]\\d)$" },
+        "grace_minutes": { "type": "integer", "minimum": 0 },
+        "quantity": { "type": "integer", "minimum": 1 },
+        "food_rule": { "type": "string", "enum": ["before_food", "after_food", "anytime"] },
+        "audio_clip_ids": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "MedicineEntry": {
+      "type": "object",
+      "required": ["med_id", "identity_id", "form", "slots", "duration_days", "dispensed_quantity", "high_risk"],
+      "properties": {
+        "med_id": { "type": "string" },
+        "identity_id": { "type": "string" },
+        "form": { "type": "string", "enum": ["tablet", "capsule", "syrup"] },
+        "slots": { "type": "array", "items": { "$ref": "#/definitions/SlotSchedule" } },
+        "duration_days": { "type": "integer", "minimum": 1 },
+        "dispensed_quantity": { "type": "integer", "minimum": 1 },
+        "high_risk": { "type": "boolean" }
+      }
+    },
+    "ApprovedPlanPayload": {
+      "type": "object",
+      "required": ["plan_id", "patient_id", "issued_at", "medicines", "signature"],
+      "properties": {
+        "plan_id": { "type": "string" },
+        "patient_id": { "type": "string" },
+        "issued_at": { "type": "string", "format": "date-time" },
+        "medicines": { "type": "array", "items": { "$ref": "#/definitions/MedicineEntry" } },
+        "signature": { "type": "string" }
+      }
+    },
+    "RxUploadResponse": {
+      "type": "object",
+      "required": ["upload_id", "status", "extracted_medicines", "safety_warnings", "requires_pharmacist_review"],
+      "properties": {
+        "upload_id": { "type": "string" },
+        "status": { "type": "string", "enum": ["success", "flagged_conflict", "rejected_out_of_scope"] },
+        "extracted_medicines": { "type": "array", "items": { "$ref": "#/definitions/MedicineEntry" } },
+        "safety_warnings": { "type": "array", "items": { "type": "string" } },
+        "requires_pharmacist_review": { "type": "boolean" }
+      }
+    },
+    "PharmacistClaimResponse": {
+      "type": "object",
+      "required": ["claim_id", "plan_id", "pharmacist_id", "status", "claimed_at"],
+      "properties": {
+        "claim_id": { "type": "string" },
+        "plan_id": { "type": "string" },
+        "pharmacist_id": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "approved", "modified", "rejected"] },
+        "claimed_at": { "type": "string", "format": "date-time" }
+      }
+    },
+    "AdherenceLogEntry": {
+      "type": "object",
+      "required": ["log_id", "plan_id", "med_id", "time_slot", "action", "client_timestamp", "verified_signature"],
+      "properties": {
+        "log_id": { "type": "string" },
+        "plan_id": { "type": "string" },
+        "med_id": { "type": "string" },
+        "time_slot": { "type": "string" },
+        "action": { "type": "string", "enum": ["taken", "missed", "delayed", "stopped"] },
+        "client_timestamp": { "type": "string", "format": "date-time" },
+        "verified_signature": { "type": "boolean" }
+      }
+    }
+  }
+}
