@@ -4,157 +4,190 @@
       "clip_id": "slot_morning",
       "category": "time_slot",
       "en": "Morning",
-      "ta": "காலை"
+      "ta": "காலை",
+      "hi": "सुबह"
     },
     {
       "clip_id": "slot_afternoon",
       "category": "time_slot",
       "en": "Afternoon",
-      "ta": "மதியம்"
+      "ta": "மதியம்",
+      "hi": "दोपहर"
     },
     {
       "clip_id": "slot_night",
       "category": "time_slot",
       "en": "Night",
-      "ta": "இரவு"
+      "ta": "இரவு",
+      "hi": "रात"
     },
     {
       "clip_id": "slot_bedtime",
       "category": "time_slot",
       "en": "Bedtime",
-      "ta": "படுக்கும் நேரம்"
+      "ta": "படுக்கும் நேரம்",
+      "hi": "सोने का समय"
     },
     {
       "clip_id": "id_blue_circle",
       "category": "identity",
       "en": "Blue Circle medicine",
-      "ta": "நீல வட்ட மருந்து"
+      "ta": "நீல வட்ட மருந்து",
+      "hi": "नीला गोला वाली दवा"
     },
     {
       "clip_id": "id_orange_triangle",
       "category": "identity",
       "en": "Orange Triangle medicine",
-      "ta": "ஆரஞ்சு முக்கோண மருந்து"
+      "ta": "ஆரஞ்சு முக்கோண மருந்து",
+      "hi": "नारंगी त्रिकोण वाली दवा"
     },
     {
       "clip_id": "id_green_square",
       "category": "identity",
       "en": "Green Square medicine",
-      "ta": "பச்சை சதுர மருந்து"
+      "ta": "பச்சை சதுர மருந்து",
+      "hi": "हरा चौकोर वाली दवा"
     },
     {
       "clip_id": "id_purple_diamond",
       "category": "identity",
       "en": "Purple Diamond medicine",
-      "ta": "ஊதா வைர மருந்து"
+      "ta": "ஊதா வைர மருந்து",
+      "hi": "बैंगनी हीरा वाली दवा"
     },
     {
       "clip_id": "id_red_star",
       "category": "identity",
       "en": "Red Star medicine",
-      "ta": "சிவப்பு நட்சத்திர மருந்து"
+      "ta": "சிவப்பு நட்சத்திர மருந்து",
+      "hi": "लाल तारा वाली दवा"
     },
     {
       "clip_id": "qty_1_tablet",
       "category": "quantity",
       "en": "One tablet",
-      "ta": "ஒரு மாத்திரை"
+      "ta": "ஒரு மாத்திரை",
+      "hi": "एक गोली"
     },
     {
       "clip_id": "qty_2_tablets",
       "category": "quantity",
       "en": "Two tablets",
-      "ta": "இரண்டு மாத்திரைகள்"
+      "ta": "இரண்டு மாத்திரைகள்",
+      "hi": "दो गोली"
     },
     {
       "clip_id": "qty_1_capsule",
       "category": "quantity",
       "en": "One capsule",
-      "ta": "ஒரு காப்சூல்"
+      "ta": "ஒரு காப்சூல்",
+      "hi": "एक कैप्सूल"
     },
     {
       "clip_id": "qty_2_capsules",
       "category": "quantity",
       "en": "Two capsules",
-      "ta": "இரண்டு காப்சூல்கள்"
+      "ta": "இரண்டு காப்சூல்கள்",
+      "hi": "दो कैप्सूल"
     },
     {
       "clip_id": "food_before",
       "category": "food_rule",
       "en": "Before eating",
-      "ta": "சாப்பிடுவதற்கு முன்"
+      "ta": "சாப்பிடுவதற்கு முன்",
+      "hi": "खाना खाने से पहले"
     },
     {
       "clip_id": "food_after",
       "category": "food_rule",
       "en": "After eating",
-      "ta": "சாப்பிட்ட பிறகு"
+      "ta": "சாப்பிட்ட பிறகு",
+      "hi": "खाना खाने के बाद"
     },
     {
       "clip_id": "food_anytime",
       "category": "food_rule",
       "en": "Anytime with water",
-      "ta": "எப்போது வேண்டுமானாலும் தண்ணீருடன்"
+      "ta": "எப்போது வேண்டுமானாலும் தண்ணீருடன்",
+      "hi": "पानी के साथ, कभी भी"
     },
     {
       "clip_id": "state_empty_scan",
       "category": "safety_prompt",
       "en": "Tap the camera to scan your prescription.",
-      "ta": "உங்கள் மருந்துச் சீட்டை ஸ்கேன் செய்ய கேமராவைத் தட்டவும்."
+      "ta": "உங்கள் மருந்துச் சீட்டை ஸ்கேன் செய்ய கேமராவைத் தட்டவும்.",
+      "hi": "अपनी दवा की पर्ची स्कैन करने के लिए कैमरा दबाएँ।"
     },
     {
       "clip_id": "state_pending_qr",
       "category": "safety_prompt",
       "en": "Please show this screen to your pharmacist.",
-      "ta": "தயவுசெய்து இந்த திரையை உங்கள் மருந்தகரிடம் காட்டவும்."
+      "ta": "தயவுசெய்து இந்த திரையை உங்கள் மருந்தகரிடம் காட்டவும்.",
+      "hi": "कृपया यह स्क्रीन अपने फार्मासिस्ट को दिखाएँ।"
     },
     {
       "clip_id": "state_idle_ok",
       "category": "safety_prompt",
       "en": "Nothing to take right now. Wait for the next bell.",
-      "ta": "இப்போது சாப்பிட எதுவும் இல்லை. அடுத்த மணி ஓசைக்காக காத்திருக்கவும்."
+      "ta": "இப்போது சாப்பிட எதுவும் இல்லை. அடுத்த மணி ஓசைக்காக காத்திருக்கவும்.",
+      "hi": "अभी कुछ लेना नहीं है। अगली घंटी के लिए इंतज़ार करें।"
     },
     {
       "clip_id": "state_done",
       "category": "safety_prompt",
       "en": "Done. Well done.",
-      "ta": "முடிந்தது. நன்று."
+      "ta": "முடிந்தது. நன்று.",
+      "hi": "हो गया। बहुत अच्छा किया।"
     },
     {
       "clip_id": "state_repeat_q",
       "category": "safety_prompt",
       "en": "If you already took this medicine, tap the green circle. If not, take it now.",
-      "ta": "நீங்கள் ஏற்கனவே இந்த மருந்தைச் சாப்பிட்டிருந்தால், பச்சை வட்டத்தைத் தட்டவும். இல்லையென்றால், இப்போது சாப்பிடவும்."
+      "ta": "நீங்கள் ஏற்கனவே இந்த மருந்தைச் சாப்பிட்டிருந்தால், பச்சை வட்டத்தைத் தட்டவும். இல்லையென்றால், இப்போது சாப்பிடவும்.",
+      "hi": "अगर आपने यह दवा पहले ही ले ली है, तो हरा गोला दबाएँ। अगर नहीं ली है, तो अभी ले लें।"
     },
     {
       "clip_id": "state_expired_q",
       "category": "safety_prompt",
       "en": "That time has passed. Did you already take it earlier? Do not take it now.",
-      "ta": "அந்த நேரம் கடந்துவிட்டது. நீங்கள் ஏற்கனவே சாப்பிட்டீர்களா? இப்போது சாப்பிட வேண்டாம்."
+      "ta": "அந்த நேரம் கடந்துவிட்டது. நீங்கள் ஏற்கனவே சாப்பிட்டீர்களா? இப்போது சாப்பிட வேண்டாம்.",
+      "hi": "इस दवा का समय निकल चुका है। क्या आपने इसे पहले ही ले लिया था? अभी न लें।"
     },
     {
       "clip_id": "state_expired_high_risk",
       "category": "safety_prompt",
       "en": "That time has passed. Please ask your pharmacist before taking the next dose.",
-      "ta": "அந்த நேரம் கடந்துவிட்டது. அடுத்த டோஸ் எடுப்பதற்கு முன் மருந்தகரிடம் கேட்கவும்."
+      "ta": "அந்த நேரம் கடந்துவிட்டது. அடுத்த டோஸ் எடுப்பதற்கு முன் மருந்தகரிடம் கேட்கவும்.",
+      "hi": "इस दवा का समय निकल चुका है। अगली खुराक लेने से पहले कृपया अपने फार्मासिस्ट से पूछें।"
     },
     {
       "clip_id": "state_rejected",
       "category": "safety_prompt",
       "en": "Your prescription needs to be checked. Please visit your pharmacist.",
-      "ta": "உங்கள் மருந்துச் சீட்டை சரிபார்க்க வேண்டும். தயவுசெய்து மருந்தகத்தை அணுகவும்."
+      "ta": "உங்கள் மருந்துச் சீட்டை சரிபார்க்க வேண்டும். தயவுசெய்து மருந்தகத்தை அணுகவும்.",
+      "hi": "आपकी दवा की पर्ची की जाँच करानी होगी। कृपया अपने फार्मासिस्ट से मिलें।"
     },
     {
       "clip_id": "state_stop",
       "category": "safety_prompt",
       "en": "Stop taking this medicine now.",
-      "ta": "இப்போது இந்த மருந்தை உட்கொள்வதை நிறுத்தவும்."
+      "ta": "இப்போது இந்த மருந்தை உட்கொள்வதை நிறுத்தவும்.",
+      "hi": "अभी से यह दवा लेना छोड़ दें।"
     },
     {
       "clip_id": "scope_guard",
       "category": "safety_prompt",
       "en": "Only take medicines with a matching sticker.",
-      "ta": "பொருத்தமான ஸ்டிக்கர் உள்ள மருந்துகளை மட்டுமே உட்கொள்ளவும்."
+      "ta": "பொருத்தமான ஸ்டிக்கர் உள்ள மருந்துகளை மட்டுமே உட்கொள்ளவும்.",
+      "hi": "केवल उसी दवा को लें जिस पर सही स्टिकर हो।"
+    },
+    {
+      "clip_id": "lang_sample",
+      "category": "greeting",
+      "en": "Hello! Welcome to Maatra. Tap the speaker to hear your medicine schedule.",
+      "ta": "வணக்கம்! மாத்திரா வரவேற்கிறது. உங்கள் மருந்து நேர அட்டவணைகளைக் கேட்க ஸ்பீக்கரைத் தட்டவும்.",
+      "hi": "नमस्ते! मेट्रा में आपका स्वागत है। अपनी दवा के समय सुनने के लिए स्पीकर दबाएँ।"
     }
   ]
 }
