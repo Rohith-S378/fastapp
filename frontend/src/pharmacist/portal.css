@@ -1,0 +1,102 @@
+.pharmacist-portal {
+  --ink: #172f29;
+  --muted: #526660;
+  --green: #16604a;
+  --line: #d8e3dd;
+  --rose: #962e36;
+  --amber: #78500f;
+  min-height: 100vh;
+  background: #f2f6f3;
+  color: var(--ink);
+  font: 15px/1.5 "Segoe UI", system-ui, sans-serif;
+}
+
+.pharmacist-portal *, .pharmacist-portal *::before, .pharmacist-portal *::after { box-sizing: border-box; }
+.pharmacist-portal button, .pharmacist-portal input { font: inherit; }
+.pharmacist-portal button { cursor: pointer; }
+.pharmacist-portal button:disabled { cursor: wait; opacity: .65; }
+.pharmacist-portal :focus-visible { outline: 3px solid #188665; outline-offset: 3px; }
+
+.pharmacist-portal .portal-header { background: #102f28; color: #f5fcf8; }
+.pharmacist-portal .portal-header-inner, .pharmacist-portal .portal-main { width: min(1100px, 100% - 64px); margin-inline: auto; }
+.pharmacist-portal .portal-header-inner { min-height: 72px; display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.pharmacist-portal .portal-brand, .pharmacist-portal .portal-role { display: flex; align-items: center; gap: 10px; }
+.pharmacist-portal .portal-wordmark { font-size: 17px; font-weight: 750; letter-spacing: .12em; }
+.pharmacist-portal .brand-icon, .pharmacist-portal .scan-icon { display: grid; place-items: center; flex: none; border-radius: 9px; }
+.pharmacist-portal .brand-icon { width: 37px; height: 37px; background: #daf0e6; color: #184d3e; }
+.pharmacist-portal .portal-role { font-size: 13px; color: #e0efe7; }
+.pharmacist-portal .preview-label { border: 1px solid #6d9182; border-radius: 99px; padding: 3px 9px; white-space: nowrap; }
+.pharmacist-portal .portal-main { padding-block: 55px 64px; }
+
+.pharmacist-portal .claim-layout { display: grid; grid-template-columns: 1fr minmax(340px, 460px); align-items: start; gap: 56px; padding-top: 20px; }
+.pharmacist-portal .claim-intro { padding-top: 32px; }
+.pharmacist-portal h1 { margin: 0; font-size: clamp(36px, 5vw, 58px); line-height: 1.04; letter-spacing: -.055em; }
+.pharmacist-portal .claim-intro p { font-size: 17px; max-width: 370px; color: var(--muted); margin: 18px 0 24px; }
+.pharmacist-portal .claim-card, .pharmacist-portal .medicine-card { background: #fff; border: 1px solid var(--line); border-radius: 16px; }
+.pharmacist-portal .claim-card { padding: 27px; box-shadow: 0 12px 38px #17392c0c; }
+.pharmacist-portal .secondary-button, .pharmacist-portal .primary-button, .pharmacist-portal .back-button, .pharmacist-portal .scan-button { display: inline-flex; align-items: center; gap: 9px; font-weight: 650; }
+.pharmacist-portal .secondary-button { color: var(--green); background: #fff; border: 1px solid #abcabb; border-radius: 8px; padding: 10px 14px; }
+.pharmacist-portal .secondary-button:hover, .pharmacist-portal .scan-button:hover { background: #e4f2ea; }
+.pharmacist-portal .scan-button { text-align: left; width: 100%; color: var(--green); background: #edf7f1; border: 1px solid #c7dfd1; border-radius: 10px; padding: 11px 13px; gap: 12px; }
+.pharmacist-portal .scan-icon { width: 41px; height: 41px; background: #d8eee2; }
+.pharmacist-portal .camera-preview { width: 100%; max-height: 270px; margin-top: 13px; border-radius: 8px; background: #142822; }
+.pharmacist-portal .claim-divider { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 13px; margin: 20px 0; }
+.pharmacist-portal .claim-divider::before, .pharmacist-portal .claim-divider::after { content: ""; height: 1px; flex: 1; background: var(--line); }
+.pharmacist-portal .field-label { display: block; margin: 0 0 6px; font-size: 13px; font-weight: 650; }
+.pharmacist-portal input { width: 100%; min-height: 43px; color: var(--ink); background: #fff; border: 1px solid #a8bcb2; border-radius: 8px; padding: 8px 12px; }
+.pharmacist-portal .claim-card input { margin-bottom: 15px; }
+.pharmacist-portal .primary-button { justify-content: center; width: 100%; background: var(--green); color: #fff; border: 0; border-radius: 8px; padding: 11px 14px; }
+.pharmacist-portal .primary-button:hover { background: #104d3b; }
+.pharmacist-portal .inline-error, .pharmacist-portal .inline-notice { margin: 0 0 12px; font-size: 14px; }
+.pharmacist-portal .scan-button + .inline-error { margin-top: 12px; }
+.pharmacist-portal .inline-error { color: var(--rose); }
+.pharmacist-portal .inline-notice { color: var(--green); }
+
+.pharmacist-portal .back-button { border: 0; background: transparent; padding: 3px; margin-bottom: 22px; color: var(--green); }
+.pharmacist-portal .back-button:hover { text-decoration: underline; }
+.pharmacist-portal .review-heading { display: flex; gap: 16px; justify-content: space-between; align-items: end; margin-bottom: 24px; flex-wrap: wrap; }
+.pharmacist-portal .review-heading h1 { font-size: clamp(32px, 5vw, 47px); }
+.pharmacist-portal .prescription-id { color: var(--muted); margin: 8px 0 0; overflow-wrap: anywhere; font-family: ui-monospace, monospace; font-size: 13px; }
+.pharmacist-portal .review-counts { display: flex; gap: 8px; flex-wrap: wrap; }
+.pharmacist-portal .review-counts span { display: inline-flex; align-items: center; gap: 6px; background: #fff; border: 1px solid var(--line); border-radius: 99px; padding: 6px 11px; font-size: 13px; }
+.pharmacist-portal .review-counts .count-flagged { color: var(--amber); background: #fff5e3; border-color: #ead6b0; }
+.pharmacist-portal .review-alert { display: flex; align-items: center; gap: 10px; background: #fff5e3; color: var(--amber); border: 1px solid #ead6b0; border-radius: 10px; padding: 12px 15px; margin: 0 0 17px; }
+.pharmacist-portal .review-alert svg, .pharmacist-portal .flags svg { flex: none; }
+.pharmacist-portal .medicine-card { margin-bottom: 14px; }
+.pharmacist-portal .medicine-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 15px 19px; border-bottom: 1px solid var(--line); }
+.pharmacist-portal .medicine-heading h2 { font-size: 20px; margin: 0; }
+.pharmacist-portal .medicine-heading span { color: var(--muted); white-space: nowrap; font-size: 12px; }
+.pharmacist-portal .medicine-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; padding: 18px 19px; }
+.pharmacist-portal .medicine-crop { display: block; width: 100%; background: #f5f0e4; border: 1px solid #e8e4d8; border-radius: 8px; }
+.pharmacist-portal .missing-crop { display: flex; align-items: center; gap: 8px; border: 1px dashed #bac9c1; border-radius: 8px; color: var(--muted); margin: 0; padding: 20px; }
+.pharmacist-portal .flags { display: flex; flex-wrap: wrap; gap: 7px; list-style: none; padding: 0; margin: 0 0 12px; }
+.pharmacist-portal .flags li { display: flex; gap: 6px; align-items: start; border-radius: 7px; padding: 5px 8px; font-size: 12px; font-weight: 650; line-height: 1.35; }
+.pharmacist-portal .flag-block { background: #fceced; color: var(--rose); }
+.pharmacist-portal .flag-review { background: #fff5e3; color: var(--amber); }
+.pharmacist-portal .flags code { display: block; font-size: 10px; font-weight: 500; overflow-wrap: anywhere; }
+
+.pharmacist-portal .drug-autocomplete { position: relative; }
+.pharmacist-portal .drug-field { position: relative; }
+.pharmacist-portal .drug-field svg { position: absolute; left: 12px; top: 13px; color: var(--muted); pointer-events: none; }
+.pharmacist-portal .drug-field input { padding-left: 37px; }
+.pharmacist-portal .drug-options { position: absolute; z-index: 1; inset-inline: 0; top: 65px; max-height: 230px; overflow-y: auto; padding: 4px; margin: 0; border-radius: 9px; border: 1px solid var(--line); background: white; box-shadow: 0 10px 24px #172f2924; list-style: none; }
+.pharmacist-portal .drug-options li { padding: 7px 9px; border-radius: 5px; cursor: pointer; }
+.pharmacist-portal .drug-options li:hover, .pharmacist-portal .drug-options li[aria-selected="true"] { background: #e9f5ed; }
+.pharmacist-portal .drug-options span { display: block; color: var(--muted); font-size: 12px; }
+.pharmacist-portal .drug-details { margin: 8px 0 0; display: flex; align-items: start; flex-wrap: wrap; gap: 6px 18px; }
+.pharmacist-portal .drug-details dt, .pharmacist-portal .field-feedback { color: var(--muted); font-size: 12px; }
+.pharmacist-portal .drug-details dd { margin: 0; font-size: 13px; }
+
+@media (max-width: 760px) {
+  .pharmacist-portal .portal-header-inner, .pharmacist-portal .portal-main { width: calc(100% - 36px); }
+  .pharmacist-portal .portal-main { padding-block: 27px 40px; }
+  .pharmacist-portal .claim-layout, .pharmacist-portal .medicine-grid { grid-template-columns: 1fr; gap: 16px; }
+  .pharmacist-portal .claim-layout, .pharmacist-portal .claim-intro { padding-top: 0; }
+  .pharmacist-portal .claim-intro p { margin: 13px 0; }
+}
+
+@media (max-width: 420px) {
+  .pharmacist-portal .portal-role { flex-wrap: wrap; gap: 3px 6px; justify-content: end; }
+  .pharmacist-portal .portal-role svg { display: none; }
+  .pharmacist-portal .claim-card { padding: 18px; }
+}

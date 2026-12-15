@@ -8,6 +8,16 @@ Pipeline: upload → Gemini Vision extraction → Indian-notation safety gate �
 
 `backend/app/` contains the FastAPI prescription upload flow. `shared/` holds the API contract, drug catalogue, identity and audio mappings, and mock responses.
 
+## Run the pharmacist preview
+
+```sh
+cd frontend/src/pharmacist
+npm ci
+npm run dev
+```
+
+Open the `/pharmacist/` page and select **Open demo prescription** to review the synthetic conflict case. For manual entry, use prescription ID `rx_upload_conflict_001` and claim token `demo-claim-token`. A claim QR can contain those values as JSON keys `rx_id` and `claim_token`.
+
 ## Team ownership
 
 | Owner | Area | Files and folders |
@@ -76,9 +86,9 @@ In each checkpoint PR, tick the items it delivers in this README. Tick verificat
 
 ### Sharvesh S — Pharmacist portal and Adaption classifier
 
-- [ ] Build the pharmacist claim page with QR scanning and manual prescription ID and claim token entry.
-- [ ] Build the triage-sorted review page with crops and safety flags, starting with `mock_conflict_gate_response.json`.
-- [ ] Add catalogue autocomplete for drug, generic name, strength, and form.
+- [x] Build the pharmacist claim page with QR scanning and manual prescription ID and claim token entry against the demo claim.
+- [x] Build the triage-sorted review page with crops and safety flags, starting with `mock_conflict_gate_response.json`.
+- [x] Add catalogue autocomplete for drug, generic name, strength, and form.
 - [ ] Require the pharmacist to enter the prescription's medicine count before unlocking the rows.
 - [ ] Hide frequency and duration for handwritten or flagged rows, require blind entry, and block mismatches. Prefill clean printed rows and still require count, quantity, and row confirmation.
 - [ ] Compare the dispensed count with the plan total. Block shortages and show an informational note for surplus.
