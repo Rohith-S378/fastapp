@@ -62,8 +62,8 @@ See the [backend dependency handoffs](docs/backend-dependency-handoffs.md) for s
 - [x] Implement consent-gated `POST /api/rx/upload` and store intake records in SQLite.
 - [x] Verify clean, conflicting, and unsupported uploads locally with mocked Gemini.
 - [ ] Verify live Gemini uploads with `rx_clean_pass.jpg` and `rx_conflict_refusal.jpg`.
-- [ ] Add `GET /api/rx/{rx_id}/status` for pending, rejected, and signed approved plans.
-- [ ] Add `POST /api/pharmacist/claim` with token validation, crops, flags, and blind-entry metadata.
+- [x] Add `GET /api/rx/{rx_id}/status` for pending, rejected, and signed approved plans.
+- [x] Add `POST /api/pharmacist/claim` with token validation, crops, flags, and blind-entry metadata.
 - [ ] Add `POST /api/pharmacist/approve` with medicine count, blind-entry matching, quantity checks, and row confirmations.
 - [ ] Assign medicine identities and audio clips, and integrate Rohith's Ed25519 signer.
 - [ ] Record pharmacist approvals in an append-only, hash-chained SQLite audit log with the previous hash, reviewer ID, and review changes.
