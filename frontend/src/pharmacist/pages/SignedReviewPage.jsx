@@ -5,7 +5,7 @@ import pictograms from '../../../../shared/catalog/identity_and_pictograms.json'
 
 const identities = new Map(pictograms.identities.map((identity) => [identity.identity_id, identity]));
 
-export default function SignedReviewPage({ rxId, medicines, surplus, downloadCard, downloadStickers }) {
+export default function SignedReviewPage({ rxId, medicines, surplus, isDemo, downloadCard, downloadStickers }) {
   const [qr, setQr] = useState(null);
   const [error, setError] = useState('');
   const [pending, setPending] = useState(false);
@@ -42,12 +42,14 @@ export default function SignedReviewPage({ rxId, medicines, surplus, downloadCar
     <header className="page-heading"><div>
       <h1 id="review-title" tabIndex={-1}>Prescription signed</h1>
       <p className="prescription-id">{rxId}</p>
-    </div><span className="count-verified signed-status"><ShieldCheck size={17} aria-hidden="true" /> Signature verified</span></header>
+    </div><span className="count-verified signed-status"><ShieldCheck size={17} aria-hidden="true" /> {isDemo ? 'Demo signature verified' : 'Signature verified'}</span>
+      {isDemo && <p className="field-feedback">The demo uses a pre-signed sample plan and sample PDFs.</p>}
+    </header>
     <div className="signed-panel">
       <div>
         <h2>Return to the patient</h2>
         {qr && <img className="return-qr" src={qr} width="180" height="180" alt="Return QR for the patient" />}
-        <a href={patientUrl} target="_blank" rel="noreferrer">Open patient link</a>
+        <a className="secondary-button" href={patientUrl} target="_blank" rel="noreferrer">Open patient link</a>
       </div>
       <div>
         <h2>Assigned medicine identities</h2>

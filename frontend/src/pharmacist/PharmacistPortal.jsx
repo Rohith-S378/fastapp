@@ -84,7 +84,7 @@ export default function PharmacistPortal({ claimPrescription = claimDemo, isDemo
           {isDemo && <span className="preview-label">Demo mode</span>}
         </div>
       </header>
-      <main className="portal-main" ref={main}>
+      <main className={`portal-main${step === 'review' ? ' portal-main-review' : ''}`} ref={main}>
         {step === 'claim' && <ClaimPage onClaim={openReview} demoCredentials={isDemo ? demoCredentials : null}
           cleanDemoCredentials={isDemo && approvePrescription ? { rx_id: 'rx_upload_clean_001', claim_token: demoCredentials.claim_token } : null}
           requireAccessKey={!isDemo} />}
@@ -93,7 +93,7 @@ export default function PharmacistPortal({ claimPrescription = claimDemo, isDemo
             onVerified={(verified) => setSession({ ...session, count: verified })} />
         )}
         {step === 'review' && <ReviewTriagePage review={review} onApprove={approvePrescription ? signReview : null} />}
-        {step === 'signed' && <SignedReviewPage rxId={review.rx_id} medicines={signed.medicines} surplus={signed.surplus}
+        {step === 'signed' && <SignedReviewPage rxId={review.rx_id} medicines={signed.medicines} surplus={signed.surplus} isDemo={isDemo}
           downloadCard={() => downloadCard(review.rx_id, { reviewerKey: session.reviewerKey })}
           downloadStickers={() => downloadStickers(review.rx_id, { reviewerKey: session.reviewerKey })} />}
       </main>

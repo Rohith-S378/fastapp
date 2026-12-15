@@ -19,6 +19,15 @@ const FLAG_LABELS = {
   SECONDARY_TRIAGE_UNAVAILABLE: 'Secondary check unavailable',
 };
 
+const APPROVAL_ERRORS = {
+  400: 'The server rejected this review. Check the entries against the original prescription before retrying.',
+  401: 'The reviewer access key was not accepted. Your entries are still here.',
+  403: 'The current reviewer is not authorized to approve this claim. Your entries are still here.',
+  404: 'The server could not find this prescription. Your entries are still here.',
+  409: 'This prescription is no longer open for approval. Check its status before retrying.',
+  422: 'The server could not validate this review. Check the required fields before retrying.',
+};
+
 function isBlockingFlag(flag) {
   return flag !== 'SECONDARY_TRIAGE_UNAVAILABLE';
 }
@@ -132,10 +141,9 @@ export default function ReviewTriagePage({ review, onApprove }) {
       if (affected >= 0) {
         setIndex(affected);
         setError(`The server rejected source row ${rows[affected].row_number}. Review it against the prescription and retry.`);
-      } else if (failure?.status) {
-        setError('The server could not approve this prescription. Check the review and your access before retrying.');
       } else {
-        setError('Approval could not be verified. Your review is still open.');
+        const message = Number.isInteger(failure?.status) ? APPROVAL_ERRORS[failure.status] : undefined;
+        setError(message ?? 'Approval could not be confirmed. Your entries are still here.');
       }
     } finally {
       setPending(false);
@@ -154,16 +162,28 @@ export default function ReviewTriagePage({ review, onApprove }) {
           {flagged > 0 && <span className="count-flagged"><TriangleAlert size={16} aria-hidden="true" /> {flagged} flagged</span>}
         </div>
       </header>
-      <section className="verification-summary" aria-labelledby="verification-title">
-        <h2 id="verification-title">Local review progress</h2>
-        <dl aria-live="polite">
-          <div><dt>Total rows</dt><dd>{rows.length}</dd></div>
-          <div><dt>Locally confirmed</dt><dd>{completed}</dd></div>
-          <div><dt>Incomplete</dt><dd>{rows.length - completed - blocked}</dd></div>
-          <div><dt>Blocked</dt><dd>{blocked}</dd></div>
-        </dl>
-        <p>Server verification happens when you submit for approval.</p>
-      </section>
+      <div className="review-toolbar">
+        <section className="verification-summary" aria-labelledby="verification-title">
+          <h2 id="verification-title">Local review progress</h2>
+          <dl aria-live="polite">
+            <div><dt>Total rows</dt><dd>{rows.length}</dd></div>
+            <div><dt>Locally confirmed</dt><dd>{completed}</dd></div>
+            <div><dt>Incomplete</dt><dd>{rows.length - completed - blocked}</dd></div>
+            <div><dt>Blocked</dt><dd>{blocked}</dd></div>
+          </dl>
+          <p>Server verification happens on submission.</p>
+        </section>
+        {rows.length > 1 && (
+          <nav className="medicine-navigation" aria-label="Medicine navigation">
+            <button className="secondary-button" type="button" disabled={pending || index === 0} onClick={() => setIndex(index - 1)}>
+              <ArrowLeft size={16} aria-hidden="true" /> Previous
+            </button>
+            <button className="secondary-button" type="button" disabled={pending || index === rows.length - 1} onClick={() => setIndex(index + 1)}>
+              Next <ArrowRight size={16} aria-hidden="true" />
+            </button>
+          </nav>
+        )}
+      </div>
       {blocked > 0 && (
         <p className="review-blocker" role="alert">
           <ShieldAlert size={19} aria-hidden="true" />
@@ -173,16 +193,6 @@ export default function ReviewTriagePage({ review, onApprove }) {
       {error && <p className="review-blocker" ref={errorAlert} tabIndex={-1} role="alert">
         <TriangleAlert size={19} aria-hidden="true" /> {error}
       </p>}
-      {rows.length > 1 && (
-        <nav className="medicine-navigation" aria-label="Medicine navigation">
-          <button className="secondary-button" type="button" disabled={pending || index === 0} onClick={() => setIndex(index - 1)}>
-            <ArrowLeft size={16} aria-hidden="true" /> Previous
-          </button>
-          <button className="secondary-button" type="button" disabled={pending || index === rows.length - 1} onClick={() => setIndex(index + 1)}>
-            Next <ArrowRight size={16} aria-hidden="true" />
-          </button>
-        </nav>
-      )}
       <div className="review-workspace" inert={pending}>
         <nav className="medicine-queue" aria-label="Medicine queue">
           <h2>Medicine queue</h2>

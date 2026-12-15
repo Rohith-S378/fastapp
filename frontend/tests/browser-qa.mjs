@@ -93,10 +93,17 @@ try {
   await patient.getByRole('img', { name: 'Claim QR for the pharmacist' }).waitFor();
   await patientScreen('Prescription claim QR');
   await snapshot(patient, '01-patient-claim');
-  await openClaim('Open clean demo', 2);
+  await openClaim('Open clean demo', 1);
+  await pharmacy.getByText(/Count does not match/).waitFor();
+  await pharmacy.getByLabel('Total medicines counted').fill('2');
+  await pharmacy.getByRole('button', { name: 'Verify count' }).click();
   const approve = pharmacy.getByRole('button', { name: 'Approve and sign' });
-  const first = await enterRow({ frequency: '1-0-1', food: 'after_food', quantity: 9 });
+  const first = await enterRow({ frequency: '1-0-1', food: 'after_food', quantity: 10 });
+  const firstConfirmation = first.getByLabel('I checked this row against the prescription');
+  await first.getByLabel('Dispensed quantity').fill('9');
   await first.getByText('Shortage. 10 pills required.').waitFor();
+  assert.equal(await firstConfirmation.isChecked(), false);
+  assert.equal(await firstConfirmation.isDisabled(), true);
   await pharmacy.getByRole('button', { name: 'Next', exact: true }).click();
   await enterRow({ frequency: '1-0-0', food: 'before_food', quantity: 5 });
   assert.equal(await approve.isDisabled(), true);
@@ -105,6 +112,9 @@ try {
   await first.getByLabel('I checked this row against the prescription').check();
   await approve.click();
   await pharmacy.getByRole('heading', { name: 'Prescription signed' }).waitFor();
+  await pharmacy.getByRole('img', { name: 'Return QR for the patient' }).waitFor();
+  const returnLink = await pharmacy.getByRole('link', { name: 'Open patient link' }).getAttribute('href');
+  assert.equal(new URL(returnLink).searchParams.get('rx'), 'rx_upload_clean_001');
   for (const name of ['Download card', 'Download stickers']) {
     const download = pharmacy.waitForEvent('download');
     await pharmacy.getByRole('button', { name }).click();

@@ -74,7 +74,8 @@ export default function ClaimPage({ onClaim, demoCredentials, cleanDemoCredentia
             )}
           </div>
         </div>
-        <form className="claim-form" method="post" autoComplete="off" aria-busy={pending} onSubmit={submitManual}>
+        <form className="claim-form" method="post" autoComplete="off" aria-busy={pending} onSubmit={submitManual}
+          onInput={() => { setError(''); setNotice(''); }}>
           <h2>Or enter manually</h2>
           <label className="field-label" htmlFor="rx-id">Prescription ID</label>
           <input id="rx-id" name="rx_id" value={rxId} onChange={(event) => setRxId(event.target.value)} maxLength={128}
@@ -96,12 +97,23 @@ export default function ClaimPage({ onClaim, demoCredentials, cleanDemoCredentia
         </form>
       </div>
       {demoCredentials && (
-        <footer className="claim-footer">
-          <button className="text-button" type="button" disabled={pending} onClick={() => submit(demoCredentials)}>
-            <FlaskConical aria-hidden="true" size={16} /> Open demo prescription
-          </button>
-          {cleanDemoCredentials && <button className="text-button" type="button" disabled={pending}
-            onClick={() => submit(cleanDemoCredentials)}>Open clean demo</button>}
+        <footer className="claim-footer" aria-label="Demo prescriptions">
+          {cleanDemoCredentials && (
+            <div className="claim-demo-option">
+              <span id="clean-demo-label">Clean prescription</span>
+              <button className="text-button" type="button" disabled={pending} aria-describedby="clean-demo-label"
+                onClick={() => submit(cleanDemoCredentials)}>
+                <FlaskConical aria-hidden="true" size={16} /> Open clean demo
+              </button>
+            </div>
+          )}
+          <div className="claim-demo-option">
+            <span id="conflict-demo-label">Conflict and unsupported medicine</span>
+            <button className="text-button" type="button" disabled={pending} aria-describedby="conflict-demo-label"
+              onClick={() => submit(demoCredentials)}>
+              <FlaskConical aria-hidden="true" size={16} /> Open demo prescription
+            </button>
+          </div>
         </footer>
       )}
     </section>
