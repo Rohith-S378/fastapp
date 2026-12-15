@@ -50,7 +50,7 @@ See the [backend dependency handoffs](docs/backend-dependency-handoffs.md) for s
 - [x] Add `demoClock.js` with `?demo=true` controls for time advance, repeat, and expiry.
 - [x] Add the Ed25519 key generator and `sign_raw_payload()` using keys configured through the environment.
 - [x] Verify the raw UTF-8 plan against the pinned public key before parsing JSON. Check that a one-byte edit fails verification.
-- [ ] Connect both frontends to FastAPI and turn off mock mode for live integration.
+- [x] Connect both frontends to FastAPI and turn off mock mode for live integration.
 - [ ] Add and run regression checks for conflict blocking, dispensed-quantity mismatch, signature tampering, acknowledgement-aware repeat, and zero-text screens.
 - [ ] Lead the timed four-scene demo rehearsal with a 3.5-minute target.
 
@@ -94,7 +94,8 @@ See the [backend dependency handoffs](docs/backend-dependency-handoffs.md) for s
 - [x] Build the triage-sorted evidence layout with each prescription crop beside its safety flags and catalogue field, starting with `mock_conflict_gate_response.json`.
 - [x] Add catalogue autocomplete for drug, generic name, strength, and form.
 - [x] Define the claim response and pharmacist approval request fields for backend integration.
-- [x] Require the pharmacist to enter the prescription's medicine count before unlocking the rows.
+- [x] Require the pharmacist to independently count the prescription's medicine lines before unlocking the extracted rows.
+- [x] Review one medicine at a time on mobile, tablet, and desktop, preserving source row numbers, safety flags, and catalogue drafts. See the [pharmacist integration notes](frontend/src/pharmacist/DESIGN.md).
 - [x] Hide frequency and duration for handwritten or flagged rows, require blind entry, and block mismatches. Prefill clean printed rows and still require count, quantity, and row confirmation.
 - [x] Compare the dispensed count with the plan total. Block shortages and show an informational note for surplus.
 - [x] Add schedule anchors, grace window, high-risk toggle, and a required confirmation on each row before approval.
