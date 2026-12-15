@@ -1,0 +1,150 @@
+import sqlite3
+
+from fastapi import APIRouter, HTTPException, Request, Response
+from PIL import Image
+from python_multipart.exceptions import MultipartParseError
+from python_multipart.multipart import parse_options_header
+from starlette.concurrency import run_in_threadpool
+from starlette.datastructures import UploadFile
+from starlette.formparsers import MultiPartException, MultiPartParser
+
+from ..db.base import save_upload
+from ..extraction.cropper import MAX_IMAGE_BYTES, crop_base64, jpeg_bytes, load_image
+from ..extraction.gemini_client import ExtractionFailed, ExtractionUnavailable, extract_prescription
+from ..safety_gate.validator import validate_medicine
+from ..schemas.prescription import UploadResponse
+
+
+router = APIRouter()
+MAX_REQUEST_BYTES = MAX_IMAGE_BYTES + 64 * 1024
+
+
+class UploadTooLarge(MultiPartException):
+    pass
+
+
+class InMemoryMultipartParser(MultiPartParser):
+    spool_max_size = MAX_REQUEST_BYTES
+    # Starlette 0.46 used this attribute name for the same spool threshold.
+    max_file_size = MAX_REQUEST_BYTES
+
+
+async def bounded_body(request: Request):
+    received = 0
+    async for chunk in request.stream():
+        received += len(chunk)
+        if received > MAX_REQUEST_BYTES:
+            raise UploadTooLarge("Prescription image is too large")
+        yield chunk
+
+
+async def read_upload(request: Request) -> bytes:
+    media_type, _ = parse_options_header(request.headers.get("content-type"))
+    if media_type != b"multipart/form-data":
+        raise HTTPException(415, "Expected multipart/form-data")
+    parser = InMemoryMultipartParser(request.headers, bounded_body(request), max_files=1, max_fields=2)
+    try:
+        form = await parser.parse()
+    except UploadTooLarge as error:
+        raise HTTPException(413, "Prescription image is too large") from error
+    except (MultiPartException, MultipartParseError) as error:
+        raise HTTPException(400, "Invalid multipart upload") from error
+
+    try:
+        if form.getlist("consent") != ["true"]:
+            raise HTTPException(400, "Explicit consent=true is required")
+        file = form.get("file")
+        if not isinstance(file, UploadFile):
+            raise HTTPException(422, "Prescription image is required in the file field")
+        data = await file.read(MAX_IMAGE_BYTES + 1)
+        if len(data) > MAX_IMAGE_BYTES:
+            raise HTTPException(413, "Prescription image is too large")
+        return data
+    finally:
+        await form.close()
+
+
+def assess_upload(data: bytes) -> UploadResponse:
+    try:
+        image = load_image(data)
+    except (OSError, ValueError, Image.DecompressionBombError) as error:
+        raise HTTPException(422, "Upload a valid JPEG, PNG or WebP prescription image") from error
+    try:
+        extraction = extract_prescription(jpeg_bytes(image))
+    except ExtractionUnavailable as error:
+        raise HTTPException(503, str(error)) from error
+    except ExtractionFailed as error:
+        raise HTTPException(502, str(error)) from error
+
+    if not extraction.is_prescription or not extraction.medicines:
+        raise HTTPException(422, "No prescription medicine rows were found")
+
+    rows = []
+    warnings = []
+    for row in extraction.medicines:
+        catalog_id, flags = validate_medicine(row)
+        crop = None
+        if len(row.bounding_boxes) == 1:
+            try:
+                crop = crop_base64(image, row.bounding_boxes[0])
+            except ValueError:
+                pass
+        if crop is None:
+            flags.append("MISSING_MEDICINE_CROP")
+        rows.append({
+            **row.model_dump(),
+            "catalog_id": catalog_id,
+            "crop_base64": crop,
+            "triage_flags": flags,
+            "requires_blind_entry": extraction.is_handwritten or bool(flags),
+        })
+        warnings.extend(flags)
+
+    if "CONFLICT_DETECTED" in warnings:
+        status = "flagged_conflict"
+    elif warnings:
+        status = "rejected_out_of_scope"
+    else:
+        status = "success"
+
+    review = {"is_handwritten": extraction.is_handwritten, "medicines": rows, "upload_status": status}
+    lifecycle = "rejected" if status == "rejected_out_of_scope" else "pending_review"
+    try:
+        rx_id, token = save_upload(lifecycle, review)
+    except (sqlite3.Error, ValueError) as error:
+        raise HTTPException(503, "Prescription review storage is unavailable") from error
+    return UploadResponse(
+        rx_id=rx_id,
+        upload_id=rx_id,
+        claim_token=token,
+        status=status,
+        safety_warnings=list(dict.fromkeys(warnings)),
+    )
+
+
+@router.post(
+    "/api/rx/upload",
+    response_model=UploadResponse,
+    openapi_extra={
+        "requestBody": {
+            "required": True,
+            "content": {
+                "multipart/form-data": {
+                    "schema": {
+                        "type": "object",
+                        "required": ["file", "consent"],
+                        "properties": {
+                            "file": {"type": "string", "format": "binary"},
+                            "consent": {"type": "boolean"},
+                        },
+                    },
+                },
+            },
+        },
+    },
+)
+async def upload(request: Request, response: Response) -> UploadResponse:
+    data = await read_upload(request)
+    result = await run_in_threadpool(assess_upload, data)
+    response.headers["Cache-Control"] = "no-store"
+    return result
