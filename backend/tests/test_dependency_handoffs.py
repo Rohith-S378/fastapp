@@ -63,7 +63,8 @@ class DependencyHandoffsTest(unittest.TestCase):
 
     def test_secondary_model_can_only_add_flags(self):
         response = {"choices": [{"message": {"content": CONFLICT}}]}
-        with patch.dict(os.environ, ADAPTION_TRIAGE_ENDPOINT="http://127.0.0.1:8080/v1/chat/completions",
+        with patch.dict(os.environ, MAATRA_TRIAGE_BACKEND="adaption",
+                        ADAPTION_TRIAGE_ENDPOINT="http://127.0.0.1:8080/v1/chat/completions",
                         ADAPTION_TRIAGE_MODEL="synthetic-demo"), patch("scripts.ai.triage_secondary.httpx.post") as post:
             post.return_value.json.return_value = response
             self.assertEqual(triage_secondary("synthetic conflict"), ("SECONDARY_CONFLICT_DETECTED",))
