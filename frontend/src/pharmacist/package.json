@@ -1,0 +1,19 @@
+{
+  "name": "maatra-pharmacist-preview",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --open /pharmacist/",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@zxing/browser": "^0.2.1",
+    "lucide-react": "^1.91.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "vite": "^8.4.3"
+  }
+}
