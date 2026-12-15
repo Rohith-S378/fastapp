@@ -12,8 +12,10 @@ FREQUENCY_COUNTS = {"OD": 1, "BD": 2, "TDS": 3, "HS": 1}
 FOOD_RULES = {
     "ac": "before_food",
     "before food": "before_food",
+    "before_food": "before_food",
     "pc": "after_food",
     "after food": "after_food",
+    "after_food": "after_food",
     "anytime": "anytime",
     "with or without food": "anytime",
 }

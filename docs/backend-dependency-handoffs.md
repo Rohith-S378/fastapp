@@ -8,7 +8,7 @@ Serialize the approved plan once. Call `sign_raw_payload(raw_payload.encode("utf
 
 ## Sharvesh's review and classifier interfaces
 
-The claim and approval fields are in [pharmacist_review.json](../shared/contracts/pharmacist_review.json). The claim response follows the `PharmacistPortal` review shape. Return 1-based source row numbers before triage sorting. For a blind-entry row, omit extracted dosing instructions, food rule, and duration from the response and include the prescription crop for transcription. Before signing, the approval endpoint must verify the claim credentials and pharmacist's role, then check the original row set, conflicts, and quantities server side.
+The claim and approval fields are in [pharmacist_review.json](../shared/contracts/pharmacist_review.json). The claim response follows the `PharmacistPortal` review shape. Return 1-based source row numbers before triage sorting. For a blind-entry row, omit extracted dosing instructions, food rule, and duration from the response and include the prescription crop for transcription. The prototype approval endpoint validates the upload claim token; pharmacist authentication, role checks, and reviewer identity capture remain production requirements. The endpoint checks the original row set, conflicts, schedule, and quantities server side before signing.
 
 Generate the synthetic training and evaluation CSVs from the root directory.
 

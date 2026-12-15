@@ -5,24 +5,26 @@
   "definitions": {
     "SlotSchedule": {
       "type": "object",
+      "additionalProperties": false,
       "required": ["time_slot", "scheduled_time", "grace_minutes", "quantity", "food_rule", "audio_clip_ids"],
       "properties": {
         "time_slot": { "type": "string", "enum": ["morning", "afternoon", "night", "bedtime"] },
         "scheduled_time": { "type": "string", "pattern": "^([01]\\d|2[0-3]):([0-5]\\d)$" },
         "grace_minutes": { "type": "integer", "minimum": 0 },
-        "quantity": { "type": "integer", "minimum": 1 },
+        "quantity": { "type": "integer", "minimum": 1, "maximum": 2 },
         "food_rule": { "type": "string", "enum": ["before_food", "after_food", "anytime"] },
-        "audio_clip_ids": { "type": "array", "items": { "type": "string" } }
+        "audio_clip_ids": { "type": "array", "minItems": 1, "maxItems": 4, "items": { "type": "string" } }
       }
     },
     "MedicineEntry": {
       "type": "object",
+      "additionalProperties": false,
       "required": ["med_id", "identity_id", "form", "slots", "duration_days", "dispensed_quantity", "high_risk"],
       "properties": {
         "med_id": { "type": "string" },
         "identity_id": { "type": "string" },
-        "form": { "type": "string", "enum": ["tablet", "capsule", "syrup"] },
-        "slots": { "type": "array", "items": { "$ref": "#/definitions/SlotSchedule" } },
+        "form": { "type": "string", "enum": ["tablet", "capsule"] },
+        "slots": { "type": "array", "minItems": 1, "maxItems": 4, "items": { "$ref": "#/definitions/SlotSchedule" } },
         "duration_days": { "type": "integer", "minimum": 1 },
         "dispensed_quantity": { "type": "integer", "minimum": 1 },
         "high_risk": { "type": "boolean" }
@@ -30,35 +32,56 @@
     },
     "ApprovedPlanPayload": {
       "type": "object",
-      "required": ["plan_id", "patient_id", "issued_at", "medicines", "signature"],
+      "additionalProperties": false,
+      "required": ["plan_id", "patient_id", "issued_at", "medicines"],
       "properties": {
         "plan_id": { "type": "string" },
         "patient_id": { "type": "string" },
         "issued_at": { "type": "string", "format": "date-time" },
-        "medicines": { "type": "array", "items": { "$ref": "#/definitions/MedicineEntry" } },
-        "signature": { "type": "string" }
+        "medicines": { "type": "array", "minItems": 1, "maxItems": 5, "items": { "$ref": "#/definitions/MedicineEntry" } }
+      }
+    },
+    "SignedPlanEnvelope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["raw_payload", "signature"],
+      "properties": {
+        "raw_payload": { "type": "string", "minLength": 1 },
+        "signature": { "type": "string", "pattern": "^[a-fA-F0-9]{128}$" }
+      }
+    },
+    "RxStatusResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rx_id", "status", "signed_plan"],
+      "properties": {
+        "rx_id": { "type": "string", "format": "uuid" },
+        "status": { "type": "string", "enum": ["pending_review", "rejected", "signed"] },
+        "signed_plan": { "oneOf": [{ "$ref": "#/definitions/SignedPlanEnvelope" }, { "type": "null" }] }
       }
     },
     "RxUploadResponse": {
       "type": "object",
-      "required": ["upload_id", "status", "extracted_medicines", "safety_warnings", "requires_pharmacist_review"],
+      "required": ["rx_id", "upload_id", "claim_token", "status", "extracted_medicines", "safety_warnings", "requires_pharmacist_review"],
       "properties": {
+        "rx_id": { "type": "string", "format": "uuid" },
         "upload_id": { "type": "string" },
+        "claim_token": { "type": "string", "minLength": 32, "maxLength": 128 },
         "status": { "type": "string", "enum": ["success", "flagged_conflict", "rejected_out_of_scope"] },
-        "extracted_medicines": { "type": "array", "items": { "$ref": "#/definitions/MedicineEntry" } },
+        "extracted_medicines": { "type": "array", "maxItems": 0, "items": { "$ref": "#/definitions/MedicineEntry" } },
         "safety_warnings": { "type": "array", "items": { "type": "string" } },
         "requires_pharmacist_review": { "type": "boolean" }
       }
     },
     "PharmacistClaimResponse": {
       "type": "object",
-      "required": ["claim_id", "plan_id", "pharmacist_id", "status", "claimed_at"],
+      "required": ["rx_id", "status", "upload_status", "is_handwritten", "medicines"],
       "properties": {
-        "claim_id": { "type": "string" },
-        "plan_id": { "type": "string" },
-        "pharmacist_id": { "type": "string" },
-        "status": { "type": "string", "enum": ["pending", "approved", "modified", "rejected"] },
-        "claimed_at": { "type": "string", "format": "date-time" }
+        "rx_id": { "type": "string", "format": "uuid" },
+        "status": { "const": "claimed" },
+        "upload_status": { "const": "success" },
+        "is_handwritten": { "type": "boolean" },
+        "medicines": { "type": "array", "items": { "type": "object" } }
       }
     },
     "AdherenceLogEntry": {
