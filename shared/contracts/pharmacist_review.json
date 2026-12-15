@@ -18,8 +18,10 @@
       "properties": {
         "rx_id": {"type": "string", "format": "uuid"},
         "status": {"const": "claimed"},
-        "upload_status": {"enum": ["success", "flagged_conflict", "rejected_out_of_scope"]},
+        "upload_status": {"enum": ["success", "flagged_conflict", "flagged_out_of_scope", "needs_manual_review", "rejected_out_of_scope"]},
         "is_handwritten": {"type": "boolean"},
+        "review_flags": {"type": "array", "items": {"type": "string"}},
+        "review_image_base64": {"type": ["string", "null"], "contentEncoding": "base64", "contentMediaType": "image/jpeg"},
         "medicines": {
           "type": "array",
           "items": {

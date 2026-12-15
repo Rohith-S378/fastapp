@@ -56,11 +56,14 @@ class GeminiRxExtraction(PrescriptionExtraction):
     medicines: List[MedicineExtraction] = Field(max_length=30)
 
 
+UploadStatus = Literal["success", "flagged_conflict", "flagged_out_of_scope", "needs_manual_review"]
+
+
 class UploadResponse(BaseModel):
     rx_id: str
     upload_id: str
     claim_token: str
-    status: Literal["success", "flagged_conflict", "rejected_out_of_scope"]
+    status: UploadStatus
     extracted_medicines: list[dict] = Field(default_factory=list, max_length=0)
     safety_warnings: list[str]
     requires_pharmacist_review: bool = True
@@ -104,9 +107,11 @@ class PrintedClaimMedicine(PharmacistClaimMedicine):
 class PharmacistClaimResponse(BaseModel):
     rx_id: str
     status: Literal["claimed"]
-    upload_status: Literal["success", "flagged_conflict", "rejected_out_of_scope"]
+    upload_status: UploadStatus | Literal["rejected_out_of_scope"]
     is_handwritten: bool
     medicines: list[Annotated[BlindClaimMedicine | PrintedClaimMedicine, Field(discriminator="requires_blind_entry")]]
+    review_flags: list[str] = Field(default_factory=list)
+    review_image_base64: str | None = None
 
 
 class SlotAnchor(BaseModel):

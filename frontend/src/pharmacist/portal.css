@@ -266,6 +266,7 @@
 .pharmacist-portal .review-check { display: flex; align-items: center; gap: 8px; min-height: 41px; }
 .pharmacist-portal .review-check input { width: 18px; min-height: 18px; flex: none; accent-color: var(--action); }
 .pharmacist-portal .approval-footer { margin-top: 16px; }
+.pharmacist-portal .approval-footer > button + button { margin-inline-start: 10px; }
 .pharmacist-portal .signed-panel { display: grid; grid-template-columns: 1fr 1.5fr; gap: 26px; }
 .pharmacist-portal .signed-panel img { display: block; margin-block: 12px; }
 .pharmacist-portal .signed-panel a { color: var(--action-hover); }

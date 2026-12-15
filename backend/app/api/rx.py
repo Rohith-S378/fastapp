@@ -10,10 +10,10 @@ from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile
 from starlette.formparsers import MultiPartException, MultiPartParser
 
-from scripts.ai.triage_secondary import triage_secondary
+from scripts.ai.triage_secondary import AdaptionTriage, triage_backend, triage_secondary
 
 from ..db.base import claim_upload, get_upload_status, save_upload
-from ..extraction.cropper import MAX_IMAGE_BYTES, crop_base64, jpeg_bytes, load_image
+from ..extraction.cropper import MAX_IMAGE_BYTES, crop_base64, jpeg_bytes, load_image, review_preview_base64
 from ..extraction.gemini_client import ExtractionFailed, ExtractionUnavailable, extract_prescription
 from ..safety_gate.approval import ADVISORY
 from ..safety_gate.validator import secondary_triage, validate_medicine
@@ -22,6 +22,7 @@ from ..schemas.prescription import (
     PharmacistClaimResponse,
     PrescriptionStatusResponse,
     UploadResponse,
+    UploadStatus,
 )
 from .auth import reviewer
 
@@ -80,42 +81,35 @@ def assess_upload(data: bytes) -> UploadResponse:
         image = load_image(data)
     except (OSError, ValueError, Image.DecompressionBombError) as error:
         raise HTTPException(422, "Upload a valid JPEG, PNG or WebP prescription image") from error
+    review_flags = []
+    extraction = None
     try:
         extraction = extract_prescription(jpeg_bytes(image))
     except ExtractionUnavailable as error:
         raise HTTPException(503, str(error)) from error
-    except ExtractionFailed as error:
-        raise HTTPException(502, str(error)) from error
-
-    if not extraction.is_prescription or not extraction.medicines:
-        raise HTTPException(422, "No prescription medicine rows were found")
+    except ExtractionFailed:
+        review_flags.append("EXTRACTION_FAILED")
+    if extraction and not extraction.is_prescription:
+        review_flags.append("PRESCRIPTION_NOT_RECOGNIZED")
+    elif extraction and not extraction.medicines:
+        review_flags.append("NO_MEDICINE_ROWS")
 
     rows = []
-    warnings = []
-    deterministic_warnings = []
-    for row in extraction.medicines:
+    warnings = review_flags.copy()
+    handwritten = extraction.is_handwritten if extraction else True
+    backend = triage_backend()
+    for row in extraction.medicines if extraction and not review_flags else ():
         catalog_id, flags = validate_medicine(row)
-        deterministic_flags = list(flags)
-        warnings.extend(deterministic_flags)
-
-        classifier_text = " ".join(
-            str(value).strip()
-            for value in (
-                "Tab" if row.form == "tablet" else "Cap" if row.form == "capsule" else None,
-                row.name,
-                row.brand,
-                row.strength,
-                row.form if row.form != "unknown" else None,
-                row.raw_pattern,
-                row.raw_frequency,
-                row.raw_instructions,
-                row.food_rule,
-                f"for {row.duration_days} days" if row.duration_days is not None else None,
-            )
-            if value and str(value).strip()
-        )
-        secondary_flags = triage_secondary(classifier_text)
-        flags = list(dict.fromkeys([*deterministic_flags, *secondary_flags]))
+        triage = AdaptionTriage(status="not_configured", label=None, reason=None)
+        if backend == "adaption":
+            triage = secondary_triage(row)
+            flags.extend(triage.flags)
+        elif backend != "off":
+            classifier_text = " ".join(value for value in (
+                row.form, row.name, row.brand, row.strength, row.raw_pattern, row.raw_frequency,
+                row.raw_instructions, row.food_rule, f"for {row.duration_days} days" if row.duration_days else None,
+            ) if value)
+            flags.extend(triage_secondary(classifier_text))
 
         crop = None
         if len(row.bounding_boxes) == 1:
@@ -125,30 +119,32 @@ def assess_upload(data: bytes) -> UploadResponse:
                 pass
         if crop is None:
             flags.append("MISSING_MEDICINE_CROP")
-            warnings.append("MISSING_MEDICINE_CROP")
-            deterministic_warnings.append("MISSING_MEDICINE_CROP")
         rows.append({
             **row.model_dump(),
             "catalog_id": catalog_id,
             "crop_base64": crop,
-            "triage_flags": flags,
+            "triage_flags": list(dict.fromkeys(flags)),
             "adaption_triage": triage.model_dump(),
-            "requires_blind_entry": extraction.is_handwritten or bool(flags),
+            "requires_blind_entry": handwritten or bool(flags),
         })
-        warnings.extend(secondary_flags)
-        deterministic_warnings.extend(deterministic_flags)
+        warnings.extend(flags)
 
-    if "CONFLICT_DETECTED" in deterministic_warnings:
+    blockers = set(warnings) - ADVISORY
+    status: UploadStatus
+    if review_flags:
+        status = "needs_manual_review"
+    elif blockers & {"CONFLICT_DETECTED", "SECONDARY_CONFLICT_DETECTED"}:
         status = "flagged_conflict"
-    elif deterministic_warnings:
-        status = "rejected_out_of_scope"
+    elif blockers:
+        status = "flagged_out_of_scope"
     else:
         status = "success"
 
-    review = {"is_handwritten": extraction.is_handwritten, "medicines": rows, "upload_status": status}
-    lifecycle = "rejected" if status == "rejected_out_of_scope" else "pending_review"
+    review = {"is_handwritten": handwritten, "medicines": rows, "upload_status": status, "review_flags": review_flags}
+    if review_flags or "MISSING_MEDICINE_CROP" in blockers:
+        review["review_image_base64"] = review_preview_base64(image)
     try:
-        rx_id, token = save_upload(lifecycle, review)
+        rx_id, token = save_upload("pending_review", review)
     except (sqlite3.Error, ValueError) as error:
         raise HTTPException(503, "Prescription review storage is unavailable") from error
     return UploadResponse(
@@ -271,6 +267,8 @@ def claim_prescription(
             upload_status=review_data["upload_status"],
             is_handwritten=review_data["is_handwritten"],
             medicines=medicines,
+            review_flags=review_data.get("review_flags", []),
+            review_image_base64=review_data.get("review_image_base64"),
         )
     except (KeyError, TypeError, ValueError) as error:
         raise HTTPException(503, "Stored prescription review data is incomplete") from error

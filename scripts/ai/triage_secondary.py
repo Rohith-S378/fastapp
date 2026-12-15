@@ -2,6 +2,7 @@ import json
 import os
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 import httpx
 from pydantic import BaseModel
@@ -95,17 +96,45 @@ def predict_local_label(text: str) -> str:
     return predictions[0]
 
 
+def predict_label(text: str) -> str:
+    value = _completion(text)
+    if value not in LABELS:
+        raise ValueError("Unexpected triage label")
+    return value
+
+
+def classify_secondary(text: str) -> AdaptionTriage:
+    if not os.getenv("ADAPTION_TRIAGE_ENDPOINT") and not os.getenv("ADAPTION_TRIAGE_MODEL"):
+        return AdaptionTriage(status="not_configured", label=None, reason=None)
+    try:
+        value = _completion(text, with_reason=True)
+        if value in LABELS:
+            return AdaptionTriage(status="classified", label=value, reason=None)
+        result = json.loads(value)
+        if not isinstance(result, dict) or result.get("label") not in LABELS:
+            raise ValueError("Unexpected triage label")
+        label = result["label"]
+        reason = result.get("reason")
+        return AdaptionTriage(status="classified", label=label, reason=reason if reason in REASONS[label] else None)
+    except (RuntimeError, httpx.HTTPError, ValueError, TypeError, KeyError, IndexError):
+        return AdaptionTriage(status="unavailable", label=None, reason=None)
+
+
+def triage_backend() -> str:
+    default = "adaption" if os.getenv("ADAPTION_TRIAGE_ENDPOINT") else "local"
+    return os.getenv("MAATRA_TRIAGE_BACKEND", default).strip().lower()
+
+
 def triage_secondary(text: str) -> tuple[str, ...]:
     """Return additive review flags; this signal never clears deterministic flags."""
-    backend = os.getenv("MAATRA_TRIAGE_BACKEND", "local").strip().lower()
-    if backend not in {"local", "adaption"}:
+    backend = triage_backend()
+    if backend == "adaption":
+        return classify_secondary(text).flags
+    if backend == "off":
+        return ()
+    if backend != "local":
         return ("SECONDARY_TRIAGE_UNAVAILABLE",)
     try:
-        label = predict_local_label(text) if backend == "local" else predict_label(text)
-    except Exception:
+        return FLAGS.get(predict_local_label(text), ())
+    except (ImportError, OSError, RuntimeError, TypeError, ValueError):
         return ("SECONDARY_TRIAGE_UNAVAILABLE",)
-    if label == CONFLICT:
-        return ("SECONDARY_CONFLICT_DETECTED",)
-    if label == ESCALATE:
-        return ("SECONDARY_OUT_OF_SCOPE_ESCALATE",)
-    return ()

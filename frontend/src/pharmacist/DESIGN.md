@@ -5,7 +5,7 @@ The portal follows the Stitch claim, count, and review layouts. Use an off-white
 ## Layout
 
 - Stack the QR action and manual form on phones. Pair them at wider widths. A camera error leaves manual entry available.
-- Ask the pharmacist to count lines on the original prescription before showing the extracted total or mounting the review. A mismatch asks for a recount. Returning to claim clears the count and all review drafts.
+- Before an approval review, ask the pharmacist to count lines on the original prescription. A mismatch asks for a recount. Flagged claims open directly to evidence and refusal controls so a count mismatch or missing rows cannot hide safety findings. Returning to claim clears the count and all review drafts.
 - Show one active crop, its safety flags, and its catalogue field. Put the crop beside the review fields on tablet and desktop, and add the medicine queue on desktop. Keep the original row number when triage changes the order. Keep flags visible after catalogue selection and retain each medicine's draft when moving between rows.
 
 ## Shell and API integration

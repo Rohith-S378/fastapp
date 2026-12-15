@@ -12,6 +12,7 @@ export async function claimDemo({ rx_id, claim_token }) {
 
   return {
     rx_id,
+    upload_status: 'flagged_conflict',
     medicines: [
       { row_number: 1, brand: 'Dolo 650', crop_base64: conflictCrop.split(',')[1],
         triage_flags: ['CONFLICT_DETECTED', 'UNVERIFIED_SCHEDULE'], requires_blind_entry: true },

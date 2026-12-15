@@ -12,6 +12,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from fastapi.testclient import TestClient
 
 from backend.app.db.base import save_upload
+from backend.app.extraction.gemini_client import ExtractionFailed
 from backend.app.schemas.prescription import ApprovalRow, GeminiRxExtraction, MedicineExtraction
 from backend.app.safety_gate.approval import ApprovalError, approved_slots, json_text
 from backend.crypto.signer import generate_keypair
@@ -116,6 +117,49 @@ class ApprovalWorkflowTest(unittest.TestCase):
         row.slot_anchors["bedtime"].quantity = 1
         with self.assertRaises(ApprovalError):
             approved_slots(row, source, identity, "tablet")
+
+    def test_flagged_and_unreadable_uploads_can_be_claimed_and_rejected(self):
+        photo = Path(__file__).resolve().parents[2] / "assets/sample_rx/rx_conflict_refusal.jpg"
+        syrup = GeminiRxExtraction.model_validate({
+            "is_prescription": True, "is_handwritten": True, "medicines": [{
+                "brand": "Benadryl Syrup", "form": "syrup", "raw_frequency": "BD", "raw_instructions": "5 mL BD",
+                "duration_days": 5, "bounding_boxes": [{"xmin": 100, "ymin": 520, "xmax": 680, "ymax": 660}],
+            }],
+        })
+        unreadable = GeminiRxExtraction(is_prescription=True, is_handwritten=True, medicines=[])
+        for extraction, state, flag in [
+            (syrup, "flagged_out_of_scope", "OUT_OF_SCOPE_SYRUP"),
+            (unreadable, "needs_manual_review", "NO_MEDICINE_ROWS"),
+            (ExtractionFailed("synthetic provider failure"), "needs_manual_review", "EXTRACTION_FAILED"),
+        ]:
+            with self.subTest(flag=flag), patch.dict(os.environ, MAATRA_TRIAGE_BACKEND="off"):
+                with patch("backend.app.api.rx.extract_prescription", side_effect=[extraction]):
+                    upload = self.client.post("/api/rx/upload", data={"consent": "true"},
+                                              files={"file": (photo.name, photo.read_bytes(), "image/jpeg")})
+                self.assertEqual(upload.status_code, 200, upload.text)
+                self.assertEqual(upload.json()["status"], state)
+                claim = {name: upload.json()[name] for name in ("rx_id", "claim_token")}
+                status_url = f"/api/rx/{claim['rx_id']}/status"
+                self.assertIsNone(upload.json().get("review_image_base64"))
+                self.assertEqual(self.client.get(status_url).json()["status"], "pending_review")
+                self.assertEqual(self.client.post("/api/pharmacist/claim", json=claim).status_code, 401)
+                review = self.client.post("/api/pharmacist/claim", json=claim, headers=self.headers).json()
+                if state == "flagged_out_of_scope":
+                    self.assertIn(flag, review["medicines"][0]["triage_flags"])
+                    self.assertTrue(review["medicines"][0]["crop_base64"])
+                    self.assertNotIn("raw_instructions", review["medicines"][0])
+                    self.assertIsNone(review["review_image_base64"])
+                else:
+                    self.assertEqual(review["medicines"], [])
+                    self.assertEqual(review["review_flags"], [flag])
+                    self.assertTrue(review["review_image_base64"])
+                _, payload = self.seed()
+                approval = self.client.post("/api/pharmacist/approve", json={**payload, **claim}, headers=self.headers)
+                self.assertEqual(approval.status_code, 400, approval.text)
+                declined = self.client.post("/api/pharmacist/approve", json={**claim, "action": "rejected"}, headers=self.headers)
+                self.assertEqual(declined.json(), {"status": "rejected"})
+                self.assertIsNone(self.client.get(status_url).json()["signed_plan"])
+                self.assertEqual(self.client.get(status_url).json()["status"], "rejected")
 
     def test_claim_keeps_source_order_and_returns_real_adaption_output(self):
         crop = [{"xmin": 100, "ymin": 100, "xmax": 700, "ymax": 300}]

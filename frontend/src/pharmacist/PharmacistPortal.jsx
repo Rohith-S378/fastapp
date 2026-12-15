@@ -11,21 +11,23 @@ import './portal.css';
 export default function PharmacistPortal({ claimPrescription = claimDemo, isDemo = claimPrescription === claimDemo,
   approvePrescription, downloadCard, downloadStickers, signingPublicKey }) {
   const [session, setSession] = useState(null);
-  const { review, count, signed } = session ?? {};
+  const { review, count, signed, rejected } = session ?? {};
   const main = useRef(null);
   const startedClaim = useRef(false);
-  const step = review ? (signed ? 'signed' : count ? 'review' : 'count') : 'claim';
+  const flagged = review && ['flagged_conflict', 'flagged_out_of_scope', 'needs_manual_review'].includes(review.upload_status);
+  const step = review ? (signed ? 'signed' : rejected ? 'rejected' : count || flagged || !review.medicines.length ? 'review' : 'count') : 'claim';
 
   useEffect(() => {
-    if (step === 'count') startedClaim.current = true;
+    if (review) startedClaim.current = true;
     if (step !== 'review' && startedClaim.current) {
       main.current?.querySelector('h1')?.focus();
     }
-  }, [step]);
+  }, [review, step]);
 
   async function openReview(credentials, reviewerKey) {
     const data = await claimPrescription(credentials, { reviewerKey });
-    if (data?.rx_id !== credentials.rx_id || !Array.isArray(data.medicines) || !data.medicines.length) {
+    if (data?.rx_id !== credentials.rx_id || !Array.isArray(data.medicines)
+      || (!data.medicines.length && !data.review_flags?.length)) {
       throw new Error('Invalid prescription review');
     }
     const rowNumbers = new Set();
@@ -49,6 +51,11 @@ export default function PharmacistPortal({ claimPrescription = claimDemo, isDemo
     setSession((current) => current === session ? { ...current, signed: result } : current);
   }
 
+  async function rejectReview() {
+    await approvePrescription({ ...session.credentials, action: 'rejected' }, { reviewerKey: session.reviewerKey });
+    setSession((current) => current === session ? { ...current, rejected: true } : current);
+  }
+
   return (
     <div className="pharmacist-portal">
       <header className="portal-header">
@@ -69,7 +76,7 @@ export default function PharmacistPortal({ claimPrescription = claimDemo, isDemo
             <span className="portal-step" aria-current={step === 'count' ? 'step' : undefined}>
               <ListChecks size={16} aria-hidden="true" /> Count
             </span>
-            <span className="portal-step" aria-current={step === 'review' || step === 'signed' ? 'step' : undefined}>
+            <span className="portal-step" aria-current={['review', 'signed', 'rejected'].includes(step) ? 'step' : undefined}>
               <FileSearch size={16} aria-hidden="true" /> Review
             </span>
           </nav>
@@ -84,7 +91,15 @@ export default function PharmacistPortal({ claimPrescription = claimDemo, isDemo
           <MedicineCountPage rxId={review.rx_id} expectedCount={review.medicines.length}
             onVerified={(verified) => setSession({ ...session, count: verified })} />
         )}
-        {step === 'review' && <ReviewTriagePage review={review} onApprove={approvePrescription ? signReview : null} />}
+        {step === 'review' && <ReviewTriagePage review={review} countVerified={Boolean(count)}
+          onApprove={approvePrescription ? signReview : null}
+          onReject={approvePrescription ? rejectReview : null} />}
+        {step === 'rejected' && <section className="review-layout" aria-labelledby="rejected-title">
+          <header className="page-heading"><div>
+            <h1 id="rejected-title" tabIndex={-1}>Prescription rejected</h1>
+            <p>The patient will see that the prescription needs review.</p>
+          </div></header>
+        </section>}
         {step === 'signed' && <SignedReviewPage rxId={review.rx_id} surplus={signed.surplus ?? []}
           downloadCard={() => downloadCard(review.rx_id, { reviewerKey: session.reviewerKey })}
           downloadStickers={() => downloadStickers(review.rx_id, { reviewerKey: session.reviewerKey })} />}

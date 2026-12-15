@@ -61,6 +61,12 @@ Errors use FastAPI's standard response shape:
 - Blocked or rejected prescriptions must never be represented as `signed`.
 - Do not return the pharmacist claim token or unapproved extraction content.
 
+## Upload and QR handoff
+
+After consent, a successful `POST /api/rx/upload` returns a prescription ID and claim token even when the image needs review. The patient QR encodes those two values. The patient workflow stays in `pending_review` until a pharmacist approves or rejects the claim.
+
+Upload status distinguishes `success`, `flagged_conflict`, `flagged_out_of_scope`, and `needs_manual_review`. The last state covers images the extractor could not recognize or read. A file that cannot be decoded as a supported image still returns HTTP 422.
+
 ## `POST /api/pharmacist/claim`
 
 Validates the claim token from the upload response and returns prescription evidence for pharmacist review. The reviewer who claimed the prescription may retry with the same token after a network failure.
@@ -111,6 +117,8 @@ Send `Authorization: Bearer <reviewer-key>` in addition to the claim token in th
 ```
 
 Each medicine row includes its original 1-based `row_number`, an optional base64 JPEG crop, safety flags, and whether blind entry is required. Keep that row number when sorting the portal and submitting a review. Clean printed rows include `raw_pattern`, `raw_frequency`, `food_rule`, and `duration_days` and may carry nulls. On blind-entry rows those keys are absent, including when underlying values are null. Free-text OCR instructions are excluded from every claim response.
+
+Document-level reasons appear in `review_flags`. If no rows could be extracted or a crop is missing, `review_image_base64` supplies a resized copy of the uploaded photo to the authenticated reviewer. A manual review can contain an empty `medicines` array. Unsupported medicines and unresolved flags block signing while leaving the rejection action available.
 
 Every row also has `adaption_triage`. For `classified`, `label` is the actual provider label and `reason` is the provider's reason code or `null` if the model returned only a label or supplied an invalid reason. For `not_configured`, `unavailable`, and `not_recorded` (old uploads), both `label` and `reason` are `null`. Display the classifier result separately from `triage_flags`. A `VALID_IN_SCOPE` classifier result leaves all deterministic flags in effect. The [review schema](pharmacist_review.json) lists the supported reason codes.
 
