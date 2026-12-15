@@ -10,6 +10,8 @@ from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile
 from starlette.formparsers import MultiPartException, MultiPartParser
 
+from scripts.ai.triage_secondary import triage_secondary
+
 from ..db.base import claim_upload, get_upload_status, save_upload
 from ..extraction.cropper import MAX_IMAGE_BYTES, crop_base64, jpeg_bytes, load_image
 from ..extraction.gemini_client import ExtractionFailed, ExtractionUnavailable, extract_prescription
@@ -88,8 +90,31 @@ def assess_upload(data: bytes) -> UploadResponse:
 
     rows = []
     warnings = []
+    deterministic_warnings = []
     for row in extraction.medicines:
         catalog_id, flags = validate_medicine(row)
+        deterministic_flags = list(flags)
+        warnings.extend(deterministic_flags)
+
+        classifier_text = " ".join(
+            str(value).strip()
+            for value in (
+                "Tab" if row.form == "tablet" else "Cap" if row.form == "capsule" else None,
+                row.name,
+                row.brand,
+                row.strength,
+                row.form if row.form != "unknown" else None,
+                row.raw_pattern,
+                row.raw_frequency,
+                row.raw_instructions,
+                row.food_rule,
+                f"for {row.duration_days} days" if row.duration_days is not None else None,
+            )
+            if value and str(value).strip()
+        )
+        secondary_flags = triage_secondary(classifier_text)
+        flags = list(dict.fromkeys([*deterministic_flags, *secondary_flags]))
+
         crop = None
         if len(row.bounding_boxes) == 1:
             try:
@@ -98,6 +123,8 @@ def assess_upload(data: bytes) -> UploadResponse:
                 pass
         if crop is None:
             flags.append("MISSING_MEDICINE_CROP")
+            warnings.append("MISSING_MEDICINE_CROP")
+            deterministic_warnings.append("MISSING_MEDICINE_CROP")
         rows.append({
             **row.model_dump(),
             "catalog_id": catalog_id,
@@ -105,11 +132,12 @@ def assess_upload(data: bytes) -> UploadResponse:
             "triage_flags": flags,
             "requires_blind_entry": extraction.is_handwritten or bool(flags),
         })
-        warnings.extend(flags)
+        warnings.extend(secondary_flags)
+        deterministic_warnings.extend(deterministic_flags)
 
-    if "CONFLICT_DETECTED" in warnings:
+    if "CONFLICT_DETECTED" in deterministic_warnings:
         status = "flagged_conflict"
-    elif warnings:
+    elif deterministic_warnings:
         status = "rejected_out_of_scope"
     else:
         status = "success"

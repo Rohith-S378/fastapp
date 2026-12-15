@@ -68,7 +68,7 @@ See the [shared local and Adaption classifier pipeline](scripts/ai/classifier_pi
 - [ ] Add `POST /api/pharmacist/approve` with medicine count, blind-entry matching, quantity checks, and row confirmations.
 - [ ] Assign medicine identities and audio clips, and integrate Rohith's Ed25519 signer.
 - [ ] Record pharmacist approvals in an append-only, hash-chained SQLite audit log with the previous hash, reviewer ID, and review changes.
-- [ ] Connect Sharvesh's secondary classifier so it can add escalation flags while preserving deterministic blocks.
+- [x] Connect the local LinearSVC baseline as an additive secondary triage signal; deterministic safety blocks remain authoritative.
 - [ ] Mount Yogesh's card and sticker PDF routes.
 - [ ] Verify the live upload, pharmacist review, approval, and signed plan handoff with the frontend team.
 

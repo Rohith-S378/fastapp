@@ -1,4 +1,6 @@
 import os
+from functools import lru_cache
+from pathlib import Path
 
 import httpx
 
@@ -42,13 +44,33 @@ def predict_label(text: str) -> str:
     return value.strip()
 
 
+@lru_cache(maxsize=1)
+def _load_local_classifier():
+    from scripts.ai.classifier_pipeline.inference.predictor import load_local_model
+
+    configured_path = os.getenv("MAATRA_LOCAL_TRIAGE_MODEL")
+    model_path = Path(configured_path) if configured_path else None
+    return load_local_model(model_path) if model_path else load_local_model()
+
+
+def predict_local_label(text: str) -> str:
+    """Classify a single redacted prescription line with the checked-in baseline."""
+    if not text.strip() or len(text) > 2000:
+        raise ValueError("Expected one non-empty prescription line of up to 2000 characters")
+    predictions = _load_local_classifier().predict([text])
+    if len(predictions) != 1 or predictions[0] not in LABELS:
+        raise ValueError("Local classifier returned an unexpected triage label")
+    return predictions[0]
+
+
 def triage_secondary(text: str) -> tuple[str, ...]:
-    """Return additional review flags for a redacted line. An empty result clears no existing flags."""
-    if not os.getenv("ADAPTION_TRIAGE_ENDPOINT") and not os.getenv("ADAPTION_TRIAGE_MODEL"):
-        return ()
+    """Return additive review flags; this signal never clears deterministic flags."""
+    backend = os.getenv("MAATRA_TRIAGE_BACKEND", "local").strip().lower()
+    if backend not in {"local", "adaption"}:
+        return ("SECONDARY_TRIAGE_UNAVAILABLE",)
     try:
-        label = predict_label(text)
-    except (RuntimeError, httpx.HTTPError, ValueError, TypeError, KeyError, IndexError):
+        label = predict_local_label(text) if backend == "local" else predict_label(text)
+    except Exception:
         return ("SECONDARY_TRIAGE_UNAVAILABLE",)
     if label == CONFLICT:
         return ("SECONDARY_CONFLICT_DETECTED",)
