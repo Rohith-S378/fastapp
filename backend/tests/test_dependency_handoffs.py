@@ -12,6 +12,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from fastapi import FastAPI, Header, HTTPException
 from fastapi.testclient import TestClient
 
+from backend.app.extraction.gemini_client import ExtractionFailed, extract_prescription
 from backend.crypto.signer import generate_keypair, sign_raw_payload
 from backend.print.routes import ApprovedPrintData, print_router
 from scripts.ai.maatra_triage import generate
@@ -22,6 +23,26 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 class DependencyHandoffsTest(unittest.TestCase):
+    def test_gemini_uses_simpler_provider_schema_and_enforces_local_bounds(self):
+        with (patch.dict(os.environ, GEMINI_API_KEY="test-key"),
+              patch("backend.app.extraction.gemini_client.genai.Client") as factory):
+            generate = factory.return_value.__enter__.return_value.models.generate_content
+            generate.return_value.text = json.dumps({
+                "is_prescription": True, "is_handwritten": True, "medicines": [{
+                    "duration_days": 0, "bounding_boxes": [{"xmin": 0, "ymin": 0, "xmax": 1001, "ymax": 50}],
+                }],
+            })
+            with self.assertRaises(ExtractionFailed) as raised:
+                extract_prescription(b"synthetic JPEG")
+            schema = generate.call_args.kwargs["config"].response_json_schema
+            self.assertNotIn("maxItems", schema["properties"]["medicines"])
+            self.assertNotIn("maximum", schema["$defs"]["BoundingBox"]["properties"]["xmax"])
+            self.assertEqual(schema["$defs"]["BoundingBox"]["properties"]["xmax"]["type"], "integer")
+            errors = raised.exception.__cause__.errors(include_input=False)
+            self.assertEqual({error["loc"] for error in errors}, {
+                ("medicines", 0, "duration_days"), ("medicines", 0, "bounding_boxes", 0, "xmax"),
+            })
+
     def test_signer_rejects_tampered_bytes_and_mismatched_keys(self):
         private, public = generate_keypair()
         payload = '{"message":"தமிழ்"}'.encode()
