@@ -1,0 +1,27 @@
+@layer theme, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+body { margin: 0; }
+
+.demo-clock {
+  box-sizing: border-box;
+  max-width: calc(100% - 2rem);
+  background: #251940;
+  color: #fff;
+  font: 0.875rem/1.4 system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+
+.demo-clock button {
+  border: 1px solid #bfb1e4;
+  border-radius: 6px;
+  padding: 6px 10px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.demo-clock button:hover { background: #473474; }
+.demo-clock button:focus-visible { outline: 2px solid #e3d7ff; outline-offset: 2px; }
