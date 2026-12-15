@@ -23,7 +23,7 @@ The patient route, `/`, supports language selection, consent-gated prescription 
 
 The shared `api` exposes upload, status, pharmacist claim, pharmacist approval, and two PDF downloads that return `Blob` objects. The live HTTP paths match the backend contract. The mock switch is build-time, and mock uploads accept the two files in `assets/sample_rx/`. The mock status transition is local to the current browser tab. A separate, bundled demo public key verifies the mock approved plan. The live build uses `VITE_ED25519_PUBLIC_KEY_HEX` for verification.
 
-The claim QR encodes the prescription ID and claim token. Approval polling expects a terminal status of `approved`, `rejected`, or `stopped`. Approval and stop carry the signed `{raw_payload, signature}`. For a stop, the verified payload must include `status: "stopped"`, `plan_id`, and `issued_at`.
+The claim QR encodes the prescription ID and claim token. The live status API uses `pending_review`, `rejected`, and `signed`. For `signed`, the exact `{raw_payload, signature}` envelope is in `signed_plan`. The mock client uses `approved` with a flat envelope. A future `stopped` response must carry a signature over a payload with `status: "stopped"`, `plan_id`, and `issued_at`.
 
 The scheduler interprets the plan's `HH:MM` times in Asia/Kolkata. It skips occurrences before `issued_at` and closes a dose window by the next scheduled occurrence of the same medicine. The patient can review recent expired doses without seeing pill quantities. IndexedDB stores the signed envelope and local adherence records separately from the mock routine. The screen re-verifies the envelope when it loads the stored routine.
 

@@ -27,7 +27,7 @@ export default function PendingQRScreen({ result, onStatus, onBack, onSpeak }) {
         const status = await api.getPrescriptionStatus(result.rx_id, { signal: controller.signal });
         if (controller.signal.aborted) return;
         setOffline(false);
-        if (['approved', 'rejected', 'stopped'].includes(status.status)) { handleStatus.current(status); return; }
+        if (['signed', 'approved', 'rejected', 'stopped'].includes(status.status)) { handleStatus.current(status); return; }
       } catch {
         if (controller.signal.aborted) return;
         setOffline(true);

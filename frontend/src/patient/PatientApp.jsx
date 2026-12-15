@@ -123,7 +123,8 @@ export default function PatientApp() {
       return;
     }
     player.stop();
-    await activate(next, { demoStart: useMocks ? routineNow() + 3_600_000 : undefined, expectedStatus: next.status });
+    const envelope = next.status === 'signed' ? next.signed_plan : next;
+    await activate(envelope, { demoStart: useMocks ? routineNow() + 3_600_000 : undefined, expectedStatus: next.status });
     setResult(null);
   }
 
