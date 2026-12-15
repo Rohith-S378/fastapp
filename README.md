@@ -8,15 +8,17 @@ Pipeline: upload → Gemini Vision extraction → Indian-notation safety gate �
 
 `backend/app/` contains the FastAPI prescription upload flow. `shared/` holds the API contract, drug catalogue, identity and audio mappings, and mock responses.
 
-## Run the pharmacist preview
+## Run the shared frontend
 
 ```sh
-cd frontend/src/pharmacist
+cd frontend
 npm ci
 npm run dev
 ```
 
-Open the `/pharmacist/` page and select **Open demo prescription** to review the synthetic conflict case. For manual entry, use prescription ID `rx_upload_conflict_001` and claim token `demo-claim-token`. A claim QR can contain those values as JSON keys `rx_id` and `claim_token`.
+Open `/` for the patient shell or `/pharmacist` for the pharmacist portal. The frontend uses the live API by default. Set `VITE_USE_MOCKS=true` in `frontend/.env.local` to use synthetic data, then restart Vite. In mock mode, select **Open demo prescription** or enter prescription ID `rx_upload_conflict_001` and claim token `demo-claim-token`.
+
+Append `?demo=true` to enable the demo clock. From the frontend directory, run `npm run build` and `npm run preview` to test the production service worker. See the [mobile integration checklist](docs/mobile-frontend-integration.md) for HTTPS, API routing, and Android testing.
 
 ## Team ownership
 
@@ -42,10 +44,10 @@ See the [backend dependency handoffs](docs/backend-dependency-handoffs.md) for s
 
 ### Rohith S — Crypto, PWA setup, and integration
 
-- [ ] Bootstrap Vite, React, Tailwind, and React Router with patient `/` and pharmacist `/pharmacist` routes.
-- [ ] Configure the PWA service worker to precache pictograms and EN, TA, and HI audio for airplane mode.
-- [ ] Add `frontend/src/shared/api.js` with the six REST endpoints and the `VITE_USE_MOCKS` switch.
-- [ ] Add `demoClock.js` with `?demo=true` controls for time advance, repeat, and expiry.
+- [x] Bootstrap Vite, React, Tailwind, and React Router with patient `/` and pharmacist `/pharmacist` routes.
+- [x] Configure the PWA service worker to precache pictograms and EN, TA, and HI audio for airplane mode.
+- [x] Add `frontend/src/shared/api.js` with the six REST endpoints and the `VITE_USE_MOCKS` switch.
+- [x] Add `demoClock.js` with `?demo=true` controls for time advance, repeat, and expiry.
 - [x] Add the Ed25519 key generator and `sign_raw_payload()` using keys configured through the environment.
 - [x] Verify the raw UTF-8 plan against the pinned public key before parsing JSON. Check that a one-byte edit fails verification.
 - [ ] Connect both frontends to FastAPI and turn off mock mode for live integration.

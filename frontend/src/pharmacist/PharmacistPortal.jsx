@@ -5,10 +5,9 @@ import ReviewTriagePage from './pages/ReviewTriagePage.jsx';
 import { claimDemo, demoCredentials } from './demoClaim.js';
 import './portal.css';
 
-export default function PharmacistPortal({ claimPrescription = claimDemo }) {
+export default function PharmacistPortal({ claimPrescription = claimDemo, isDemo = claimPrescription === claimDemo }) {
   const [review, setReview] = useState(null);
   const visitedReview = useRef(false);
-  const isDemo = claimPrescription === claimDemo;
 
   useEffect(() => {
     if (review) {
