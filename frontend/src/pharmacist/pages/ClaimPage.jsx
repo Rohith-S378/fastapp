@@ -6,7 +6,6 @@ import { claimCredentials, parseClaimQr } from '../claimCredentials.js';
 export default function ClaimPage({ onClaim, demoCredentials, cleanDemoCredentials, requireAccessKey }) {
   const [rxId, setRxId] = useState('');
   const [token, setToken] = useState('');
-  const [reviewerKey, setReviewerKey] = useState('');
   const [scanning, setScanning] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
@@ -28,7 +27,7 @@ export default function ClaimPage({ onClaim, demoCredentials, cleanDemoCredentia
     submitButton.current?.focus();
   }, []);
 
-  async function submit(credentials) {
+  async function submit(credentials, reviewerKey = '') {
     setError('');
     setNotice('');
     if (!credentials) {
@@ -38,12 +37,18 @@ export default function ClaimPage({ onClaim, demoCredentials, cleanDemoCredentia
     setScanning(false);
     setPending(true);
     try {
-      await onClaim(credentials, reviewerKey.trim());
+      await onClaim(credentials, reviewerKey);
     } catch (failure) {
       setError(failure.status ? failure.message : 'Could not open the prescription. Check the claim details and try again.');
     } finally {
       setPending(false);
     }
+  }
+
+  function submitManual(event) {
+    event.preventDefault();
+    const fields = new FormData(event.currentTarget);
+    submit(claimCredentials(fields.get('rx_id'), fields.get('claim_token')), (fields.get('reviewer_key') ?? '').trim());
   }
 
   return (
@@ -69,19 +74,20 @@ export default function ClaimPage({ onClaim, demoCredentials, cleanDemoCredentia
             )}
           </div>
         </div>
-        <form className="claim-form" aria-busy={pending} onSubmit={(event) => { event.preventDefault(); submit(claimCredentials(rxId, token)); }}>
+        <form className="claim-form" method="post" autoComplete="off" aria-busy={pending} onSubmit={submitManual}
+          onInput={() => { setError(''); setNotice(''); }}>
           <h2>Or enter manually</h2>
           <label className="field-label" htmlFor="rx-id">Prescription ID</label>
-          <input id="rx-id" value={rxId} onChange={(event) => setRxId(event.target.value)} maxLength={128}
+          <input id="rx-id" name="rx_id" value={rxId} onChange={(event) => setRxId(event.target.value)} maxLength={128}
             placeholder="Enter prescription ID" autoComplete="off" autoCapitalize="none" spellCheck={false} required disabled={pending} />
           <label className="field-label" htmlFor="claim-token">Claim token</label>
-          <input id="claim-token" type="password" value={token} onChange={(event) => setToken(event.target.value)}
-            placeholder="Enter claim token" maxLength={128} autoComplete="off" autoCapitalize="none" spellCheck={false}
+          <input id="claim-token" name="claim_token" type="password" value={token} onChange={(event) => setToken(event.target.value)}
+            placeholder="Enter claim token" maxLength={128} autoComplete="new-password" autoCapitalize="none" spellCheck={false}
             required disabled={pending} />
           {requireAccessKey && <>
             <label className="field-label" htmlFor="reviewer-key">Pharmacist access key</label>
-            <input id="reviewer-key" type="password" value={reviewerKey} onChange={(event) => setReviewerKey(event.target.value)}
-              autoComplete="off" required disabled={pending} />
+            <input id="reviewer-key" name="reviewer_key" type="password" autoComplete="new-password"
+              autoCapitalize="none" spellCheck={false} required disabled={pending} />
           </>}
           {error && <p className="inline-error" role="alert">{error}</p>}
           {notice && <p className="inline-notice" role="status">{notice}</p>}
@@ -91,12 +97,23 @@ export default function ClaimPage({ onClaim, demoCredentials, cleanDemoCredentia
         </form>
       </div>
       {demoCredentials && (
-        <footer className="claim-footer">
-          <button className="text-button" type="button" disabled={pending} onClick={() => submit(demoCredentials)}>
-            <FlaskConical aria-hidden="true" size={16} /> Open demo prescription
-          </button>
-          {cleanDemoCredentials && <button className="text-button" type="button" disabled={pending}
-            onClick={() => submit(cleanDemoCredentials)}>Open clean demo</button>}
+        <footer className="claim-footer" aria-label="Demo prescriptions">
+          {cleanDemoCredentials && (
+            <div className="claim-demo-option">
+              <span id="clean-demo-label">Clean prescription</span>
+              <button className="text-button" type="button" disabled={pending} aria-describedby="clean-demo-label"
+                onClick={() => submit(cleanDemoCredentials)}>
+                <FlaskConical aria-hidden="true" size={16} /> Open clean demo
+              </button>
+            </div>
+          )}
+          <div className="claim-demo-option">
+            <span id="conflict-demo-label">Conflict and unsupported medicine</span>
+            <button className="text-button" type="button" disabled={pending} aria-describedby="conflict-demo-label"
+              onClick={() => submit(demoCredentials)}>
+              <FlaskConical aria-hidden="true" size={16} /> Open demo prescription
+            </button>
+          </div>
         </footer>
       )}
     </section>
