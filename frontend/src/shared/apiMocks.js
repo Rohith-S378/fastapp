@@ -16,7 +16,7 @@ const cleanRows = [
 let hasApproved = false;
 
 export const mockSigningPublicKey = approved.public_key;
-const envelope = { raw_payload: approved.raw_payload, signature: approved.signature };
+export const mockApprovedPlan = Object.freeze({ raw_payload: approved.raw_payload, signature: approved.signature });
 
 async function download(rxId, path, signal) {
   if (rxId !== cleanId || !hasApproved) throw new ApiError(404, 'No approved demo prescription was found');
@@ -37,7 +37,7 @@ export const mockApi = {
   },
   async getPrescriptionStatus(rxId) {
     if (![cleanId, conflict.upload_id].includes(rxId)) throw new ApiError(404, 'Unknown demo prescription');
-    return rxId === cleanId && hasApproved ? { status: 'approved', ...envelope } : { status: 'pending_review' };
+    return rxId === cleanId && hasApproved ? { status: 'approved', ...mockApprovedPlan } : { status: 'pending_review' };
   },
   async claimPrescription(credentials) {
     if (credentials.claim_token !== token) throw new ApiError(404, 'Unknown demo claim');
@@ -52,7 +52,7 @@ export const mockApi = {
       throw new ApiError(422, 'Confirm both demo medicine rows before approval');
     }
     hasApproved = true;
-    return envelope;
+    return mockApprovedPlan;
   },
   downloadCard: (rxId, { signal } = {}) => download(rxId, card, signal),
   downloadStickers: (rxId, { signal } = {}) => download(rxId, stickers, signal),
