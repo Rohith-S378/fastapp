@@ -3,9 +3,10 @@ import { ArrowRight, FlaskConical, QrCode, X } from 'lucide-react';
 import ClaimScanner from '../components/ClaimScanner.jsx';
 import { claimCredentials, parseClaimQr } from '../claimCredentials.js';
 
-export default function ClaimPage({ onClaim, demoCredentials }) {
+export default function ClaimPage({ onClaim, demoCredentials, cleanDemoCredentials, requireAccessKey }) {
   const [rxId, setRxId] = useState('');
   const [token, setToken] = useState('');
+  const [reviewerKey, setReviewerKey] = useState('');
   const [scanning, setScanning] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
@@ -37,9 +38,9 @@ export default function ClaimPage({ onClaim, demoCredentials }) {
     setScanning(false);
     setPending(true);
     try {
-      await onClaim(credentials);
-    } catch {
-      setError('Could not open the prescription. Check the claim details and try again.');
+      await onClaim(credentials, reviewerKey.trim());
+    } catch (failure) {
+      setError(failure.status ? failure.message : 'Could not open the prescription. Check the claim details and try again.');
     } finally {
       setPending(false);
     }
@@ -77,6 +78,11 @@ export default function ClaimPage({ onClaim, demoCredentials }) {
           <input id="claim-token" type="password" value={token} onChange={(event) => setToken(event.target.value)}
             placeholder="Enter claim token" maxLength={128} autoComplete="off" autoCapitalize="none" spellCheck={false}
             required disabled={pending} />
+          {requireAccessKey && <>
+            <label className="field-label" htmlFor="reviewer-key">Pharmacist access key</label>
+            <input id="reviewer-key" type="password" value={reviewerKey} onChange={(event) => setReviewerKey(event.target.value)}
+              autoComplete="off" required disabled={pending} />
+          </>}
           {error && <p className="inline-error" role="alert">{error}</p>}
           {notice && <p className="inline-notice" role="status">{notice}</p>}
           <button className="secondary-button" ref={submitButton} type="submit" disabled={pending}>
@@ -89,6 +95,8 @@ export default function ClaimPage({ onClaim, demoCredentials }) {
           <button className="text-button" type="button" disabled={pending} onClick={() => submit(demoCredentials)}>
             <FlaskConical aria-hidden="true" size={16} /> Open demo prescription
           </button>
+          {cleanDemoCredentials && <button className="text-button" type="button" disabled={pending}
+            onClick={() => submit(cleanDemoCredentials)}>Open clean demo</button>}
         </footer>
       )}
     </section>

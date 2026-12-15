@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, FileText, Maximize2, ShieldAlert, TriangleAlert, X } from 'lucide-react';
+import ApprovalFields from '../components/ApprovalFields.jsx';
 import DrugAutocomplete from '../components/DrugAutocomplete.jsx';
+import { checkDraft, makeDraft } from '../reviewDraft.js';
 
 const FLAG_LABELS = {
   CONFLICT_DETECTED: 'Conflicting directions',
@@ -18,7 +20,7 @@ const FLAG_LABELS = {
 };
 
 function isBlockingFlag(flag) {
-  return flag === 'CONFLICT_DETECTED' || flag.startsWith('OUT_OF_SCOPE_');
+  return flag !== 'SECONDARY_TRIAGE_UNAVAILABLE';
 }
 
 function priority(row) {
@@ -51,16 +53,41 @@ function PrescriptionCrop({ crop, name }) {
   );
 }
 
-export default function ReviewTriagePage({ review }) {
+export default function ReviewTriagePage({ review, onApprove }) {
   const [index, setIndex] = useState(0);
-  const [drafts, setDrafts] = useState({});
+  const [catalogueDrafts, setCatalogueDrafts] = useState({});
+  const [drafts, setDrafts] = useState(() => Object.fromEntries(review.medicines.map((row) => [row.row_number, makeDraft(row)])));
+  const [error, setError] = useState('');
+  const [pending, setPending] = useState(false);
   const heading = useRef(null);
   const rows = review.medicines.toSorted((left, right) => priority(right) - priority(left));
   const flagged = rows.filter((row) => row.triage_flags.length > 0).length;
   const row = rows[index];
   const name = row.brand || row.name || `Medicine line ${row.row_number}`;
+  const blocked = rows.some((item) => item.triage_flags.some(isBlockingFlag) || !item.crop_base64);
+  const checks = Object.fromEntries(rows.map((item) => [item.row_number, checkDraft(drafts[item.row_number], item.row_number)]));
+  const payload = rows.map((item) => checks[item.row_number].payload);
 
   useEffect(() => { heading.current?.focus(); }, [index]);
+
+  function changeCatalogue(draft) {
+    setCatalogueDrafts((previous) => ({ ...previous, [row.row_number]: draft }));
+    setDrafts((previous) => ({
+      ...previous, [row.row_number]: { ...previous[row.row_number], catalog_id: draft.catalogId ?? '', confirmed: false },
+    }));
+  }
+
+  async function approve() {
+    setError('');
+    setPending(true);
+    try {
+      await onApprove(payload);
+    } catch (failure) {
+      setError(failure.status ? failure.message : 'Could not sign or verify the prescription. Check the server and try again.');
+    } finally {
+      setPending(false);
+    }
+  }
 
   return (
     <section className="review-layout" aria-labelledby="review-title">
@@ -74,7 +101,7 @@ export default function ReviewTriagePage({ review }) {
           {flagged > 0 && <span className="count-flagged"><TriangleAlert size={16} aria-hidden="true" /> {flagged} flagged</span>}
         </div>
       </header>
-      <div className="review-workspace">
+      <div className="review-workspace" inert={pending}>
         <nav className="medicine-queue" aria-label="Medicine queue">
           <h2>Medicine queue</h2>
           <ol>
@@ -107,11 +134,12 @@ export default function ReviewTriagePage({ review }) {
                 ))}
               </ul>
             )}
-            {row.requires_blind_entry && (
+            {row.requires_blind_entry && (!onApprove || blocked) && (
               <p className="blind-entry"><ShieldAlert size={17} aria-hidden="true" /> Independent entry required</p>
             )}
-            <DrugAutocomplete catalogId={row.catalog_id} draft={drafts[row.row_number]}
-              onDraftChange={(draft) => setDrafts((previous) => ({ ...previous, [row.row_number]: draft }))} />
+            <DrugAutocomplete catalogId={row.catalog_id} draft={catalogueDrafts[row.row_number]} onDraftChange={changeCatalogue} />
+            {onApprove && !blocked && <ApprovalFields draft={drafts[row.row_number]} check={checks[row.row_number]}
+              blind={row.requires_blind_entry} onChange={(value) => setDrafts((previous) => ({ ...previous, [row.row_number]: value }))} />}
           </div>
           {rows.length > 1 && (
             <nav className="medicine-navigation" aria-label="Medicine navigation">
@@ -125,6 +153,13 @@ export default function ReviewTriagePage({ review }) {
           )}
         </article>
       </div>
+      {onApprove && <div className="approval-footer">
+        {blocked && <p role="alert" className="inline-error">This prescription has a safety flag or missing evidence that blocks approval.</p>}
+        {error && <p role="alert" className="inline-error">{error}</p>}
+        <button className="primary-button" type="button" onClick={approve} disabled={blocked || pending || payload.some((item) => !item)}>
+          {pending ? 'Signing…' : 'Approve and sign'}
+        </button>
+      </div>}
     </section>
   );
 }

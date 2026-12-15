@@ -15,7 +15,7 @@ export default function MedicineCountPage({ rxId, expectedCount, onVerified }) {
     } else if (count !== expectedCount) {
       setError('Count does not match. Recount every medicine line on the original prescription and try again.');
     } else {
-      onVerified();
+      onVerified(count);
       return;
     }
     input.current.focus();

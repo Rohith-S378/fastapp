@@ -8,7 +8,7 @@ Serialize the approved plan once. Call `sign_raw_payload(raw_payload.encode("utf
 
 ## Sharvesh's review and classifier interfaces
 
-The claim and approval fields are in [pharmacist_review.json](../shared/contracts/pharmacist_review.json). The claim response follows the `PharmacistPortal` review shape. Return 1-based source row numbers before triage sorting. For a blind-entry row, omit extracted dosing instructions, food rule, and duration from the response and include the prescription crop for transcription. Before signing, the approval endpoint must verify the claim credentials and pharmacist's role, then check the original row set, conflicts, and quantities server side.
+The claim and approval fields are in [pharmacist_review.json](../shared/contracts/pharmacist_review.json). The claim response includes 1-based source row numbers before triage sorting. Blind-entry rows include prescription crops for transcription and omit extracted dosing instructions, food rule, and duration. The approval endpoint checks claim ownership, original rows, conflicts, and dispensing quantities before signing. The [API contract](../shared/contracts/api_contracts.md) covers the reviewer access key and approval retry behavior.
 
 Generate the synthetic training and evaluation CSVs from the root directory.
 
@@ -34,6 +34,6 @@ python -m scripts.ai.maatra_triage evaluate .venv/maatra-triage/held-out.csv
 
 The two JPEGs under [assets/sample_rx](../assets/sample_rx) are labelled synthetic and contain no patient data. The clean image contains two in-scope medicine rows. The refusal image contains one contradictory schedule and one syrup. Use these files to run the live OCR checkpoint when `GEMINI_API_KEY` is configured.
 
-The [print router](../backend/print/routes.py) exposes `/api/rx/{rx_id}/pdf/card` and `/api/rx/{rx_id}/pdf/stickers` after it is mounted with the app's authorized approval loader. The loader must provide the approved plan and a mapping from `med_id` to verified `(brand, strength)` for sticker backing labels. It must reject a missing, unauthorized, or unapproved record before any PDF is generated. Use `print_router(load_authorized_approval)` as the router to include in FastAPI once the approval store and access checks are available.
+FastAPI mounts the [print router](../backend/print/routes.py) at `/api/rx/{rx_id}/pdf/card` and `/api/rx/{rx_id}/pdf/stickers`. The loader checks the signing reviewer and stored signature before rendering either PDF. It looks up brand and strength from each signed medicine's catalogue ID for the sticker backing labels.
 
 The card uses the existing vector pictograms, preserves the separate night and bedtime slots, and renders no words or numerals. The sticker sheet uses the same plan identities and places medicine names and strengths in the backing band below the cut line.

@@ -10,11 +10,11 @@ The portal follows the Stitch claim, count, and review layouts. Use an off-white
 
 ## Shell and API integration
 
-- The shared `/pharmacist` route passes `claimPrescription` and `isDemo` to `PharmacistPortal`. Use `VITE_USE_MOCKS=true` in the shared frontend to test with synthetic claims. The standalone `/pharmacist/` preview uses its bundled demo.
+- The shared `/pharmacist` route passes the FastAPI client and pinned signing key to `PharmacistPortal`. Use `VITE_USE_MOCKS=true` to test with synthetic claims. The standalone preview uses the demo client.
 - The claim handler accepts `rx_id` and `claim_token` and returns the matching `rx_id` and the complete `medicines` array from [the pharmacist review contract](../../../shared/contracts/pharmacist_review.json). Return all source lines, including blocked and unsupported lines, with unique 1-based `row_number` values. Return `crop_base64`, `triage_flags`, and `requires_blind_entry` for every row. The backend must withhold the extracted dosing fields specified by the contract for blind-entry rows.
-- The count gate is a client-side workflow check. The future approval endpoint must verify `medicine_count` and the source row set against the stored prescription before signing. Live use depends on the backend claim endpoint. This checkpoint ends at evidence review.
+- The count gate unlocks the row review. On approval, FastAPI verifies `medicine_count`, the source row set, dosing, and dispensing quantities before signing. The pharmacist portal verifies the signature before showing the patient QR and PDF downloads.
 - Camera scanning requires HTTPS or localhost. Keep the claim response and credentials out of persistent client storage. Use the shared API's same-origin `/api` path or its configured `VITE_API_BASE_URL`.
 
 ## Demo evidence
 
-The JPEGs in `fixtures/` are synthetic prescription excerpts created for the portal preview. Each crop is labelled as synthetic. The preview uses these fixtures with the shared conflict mock. Camera and manual entry feed the same claim handler.
+The JPEGs in `fixtures/` and the shared clean example are synthetic prescription excerpts. The preview uses these fixtures to exercise both a conflict refusal and a successful mock approval. Camera and manual entry feed the same claim handler.

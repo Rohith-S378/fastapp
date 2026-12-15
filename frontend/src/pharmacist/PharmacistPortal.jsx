@@ -3,15 +3,18 @@ import { Cross, FileSearch, ListChecks, ScanLine } from 'lucide-react';
 import ClaimPage from './pages/ClaimPage.jsx';
 import MedicineCountPage from './pages/MedicineCountPage.jsx';
 import ReviewTriagePage from './pages/ReviewTriagePage.jsx';
+import SignedReviewPage from './pages/SignedReviewPage.jsx';
 import { claimDemo, demoCredentials } from './demoClaim.js';
+import { verifyPlan } from '../shared/verifyPlan.js';
 import './portal.css';
 
-export default function PharmacistPortal({ claimPrescription = claimDemo, isDemo = claimPrescription === claimDemo }) {
-  const [review, setReview] = useState(null);
-  const [countVerified, setCountVerified] = useState(false);
+export default function PharmacistPortal({ claimPrescription = claimDemo, isDemo = claimPrescription === claimDemo,
+  approvePrescription, downloadCard, downloadStickers, signingPublicKey }) {
+  const [session, setSession] = useState(null);
+  const { review, count, signed } = session ?? {};
   const main = useRef(null);
   const startedClaim = useRef(false);
-  const step = review ? (countVerified ? 'review' : 'count') : 'claim';
+  const step = review ? (signed ? 'signed' : count ? 'review' : 'count') : 'claim';
 
   useEffect(() => {
     if (step === 'count') startedClaim.current = true;
@@ -20,8 +23,8 @@ export default function PharmacistPortal({ claimPrescription = claimDemo, isDemo
     }
   }, [step]);
 
-  async function openReview(credentials) {
-    const data = await claimPrescription(credentials);
+  async function openReview(credentials, reviewerKey) {
+    const data = await claimPrescription(credentials, { reviewerKey });
     if (data?.rx_id !== credentials.rx_id || !Array.isArray(data.medicines) || !data.medicines.length) {
       throw new Error('Invalid prescription review');
     }
@@ -37,12 +40,13 @@ export default function PharmacistPortal({ claimPrescription = claimDemo, isDemo
       }
       rowNumbers.add(row.row_number);
     }
-    setReview(data);
+    setSession({ review: data, credentials, reviewerKey });
   }
 
-  function startAnotherClaim() {
-    setReview(null);
-    setCountVerified(false);
+  async function signReview(medicines) {
+    const result = await approvePrescription({ ...session.credentials, medicine_count: count, medicines }, { reviewerKey: session.reviewerKey });
+    await verifyPlan(result, signingPublicKey);
+    setSession((current) => current === session ? { ...current, signed: result } : current);
   }
 
   return (
@@ -58,14 +62,14 @@ export default function PharmacistPortal({ claimPrescription = claimDemo, isDemo
           </div>
           <nav className="portal-steps" aria-label="Prescription workflow">
             {review
-              ? <button className="portal-step" type="button" onClick={startAnotherClaim} aria-label="Back to claim">
+              ? <button className="portal-step" type="button" onClick={() => setSession(null)} aria-label="Back to claim">
                   <ScanLine size={16} aria-hidden="true" /> Claim
                 </button>
               : <span className="portal-step" aria-current="step"><ScanLine size={16} aria-hidden="true" /> Claim</span>}
             <span className="portal-step" aria-current={step === 'count' ? 'step' : undefined}>
               <ListChecks size={16} aria-hidden="true" /> Count
             </span>
-            <span className="portal-step" aria-current={step === 'review' ? 'step' : undefined}>
+            <span className="portal-step" aria-current={step === 'review' || step === 'signed' ? 'step' : undefined}>
               <FileSearch size={16} aria-hidden="true" /> Review
             </span>
           </nav>
@@ -73,11 +77,17 @@ export default function PharmacistPortal({ claimPrescription = claimDemo, isDemo
         </div>
       </header>
       <main className="portal-main" ref={main}>
-        {step === 'claim' && <ClaimPage onClaim={openReview} demoCredentials={isDemo ? demoCredentials : null} />}
+        {step === 'claim' && <ClaimPage onClaim={openReview} demoCredentials={isDemo ? demoCredentials : null}
+          cleanDemoCredentials={isDemo && approvePrescription ? { rx_id: 'rx_upload_clean_001', claim_token: demoCredentials.claim_token } : null}
+          requireAccessKey={!isDemo} />}
         {step === 'count' && (
-          <MedicineCountPage rxId={review.rx_id} expectedCount={review.medicines.length} onVerified={() => setCountVerified(true)} />
+          <MedicineCountPage rxId={review.rx_id} expectedCount={review.medicines.length}
+            onVerified={(verified) => setSession({ ...session, count: verified })} />
         )}
-        {step === 'review' && <ReviewTriagePage review={review} />}
+        {step === 'review' && <ReviewTriagePage review={review} onApprove={approvePrescription ? signReview : null} />}
+        {step === 'signed' && <SignedReviewPage rxId={review.rx_id} surplus={signed.surplus ?? []}
+          downloadCard={() => downloadCard(review.rx_id, { reviewerKey: session.reviewerKey })}
+          downloadStickers={() => downloadStickers(review.rx_id, { reviewerKey: session.reviewerKey })} />}
       </main>
     </div>
   );
