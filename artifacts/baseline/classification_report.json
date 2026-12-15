@@ -1,0 +1,33 @@
+{
+  "VALID_IN_SCOPE": {
+    "precision": 0.9147286821705426,
+    "recall": 0.9833333333333333,
+    "f1-score": 0.9477911646586346,
+    "support": 120.0
+  },
+  "CONFLICT_DETECTED": {
+    "precision": 0.8876404494382022,
+    "recall": 0.8777777777777778,
+    "f1-score": 0.88268156424581,
+    "support": 90.0
+  },
+  "OUT_OF_SCOPE_ESCALATE": {
+    "precision": 1.0,
+    "recall": 0.9111111111111111,
+    "f1-score": 0.9534883720930233,
+    "support": 90.0
+  },
+  "accuracy": 0.93,
+  "macro avg": {
+    "precision": 0.9341230438695817,
+    "recall": 0.924074074074074,
+    "f1-score": 0.9279870336658226,
+    "support": 300.0
+  },
+  "weighted avg": {
+    "precision": 0.9321836076996778,
+    "recall": 0.93,
+    "f1-score": 0.9299674467651039,
+    "support": 300.0
+  }
+}
