@@ -4,7 +4,7 @@ import unicodedata
 from functools import lru_cache
 from pathlib import Path
 
-from scripts.ai.triage_secondary import triage_secondary
+from scripts.ai.triage_secondary import AdaptionTriage, classify_secondary
 
 from ..schemas.prescription import MedicineExtraction
 
@@ -108,7 +108,7 @@ def validate_medicine(row: MedicineExtraction) -> tuple[str | None, list[str]]:
     return drug["id"] if drug else None, list(dict.fromkeys(flags))
 
 
-def secondary_flags(row: MedicineExtraction) -> tuple[str, ...]:
+def secondary_triage(row: MedicineExtraction) -> AdaptionTriage:
     directions = " ".join(value or "" for value in (row.raw_pattern, row.raw_frequency, row.raw_instructions))
     directions = directions.translate(str.maketrans("–—−", "---"))
     # Send only recognized notation, never the photo or fragments of free-text OCR.
@@ -119,4 +119,5 @@ def secondary_flags(row: MedicineExtraction) -> tuple[str, ...]:
         signals.append("unsupported directions")
     if LIQUID.search(directions) or row.form == "syrup":
         signals.append("syrup")
-    return triage_secondary(f"{row.form} {' '.join(dict.fromkeys(signals))}") if signals else ()
+    notation = " ".join(dict.fromkeys(signals)) or "unreadable directions"
+    return classify_secondary(f"{row.form} {notation}")
