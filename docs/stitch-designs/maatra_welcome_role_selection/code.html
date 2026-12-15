@@ -1,0 +1,382 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MAATRA Welcome - Role Selection</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'portal-bg': '#F7F9F8',
+        'portal-primary': '#245C4F',
+        'portal-secondary': '#DDEBE5',
+        'portal-accent': '#83B7A3',
+        'portal-warning': '#E6A23C',
+        'portal-danger': '#C65B55',
+        'portal-ink': '#24332F',
+        'sunrise-bg': '#FDF4E7',
+        'sunrise-accent': '#E6A23C',
+        'daylight-bg': '#FEF8E6',
+        'daylight-accent': '#D49B38',
+        'night-bg': '#232B42',
+        'night-lavender': '#C6C0E8',
+        'cool-grey': '#8A9693',
+        'light-primary': '#245C4F',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#245C4F',
+        'light-on-primary-container': '#DDEBE5',
+        'light-secondary': '#4D7C6E',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#DDEBE5',
+        'light-on-secondary-container': '#24332F',
+        'light-tertiary': '#8A5A00',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FDF1DC',
+        'light-on-tertiary-container': '#5C3B00',
+        'light-error': '#C65B55',
+        'light-on-error': '#111111',
+        'light-error-container': '#FCE8E6',
+        'light-on-error-container': '#7A2824',
+        'light-background': '#F7F9F8',
+        'light-on-background': '#24332F',
+        'light-surface': '#F7F9F8',
+        'light-surface-dim': '#E4ECE9',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F1F5F3',
+        'light-surface-container': '#EBF1EE',
+        'light-surface-container-high': '#E2EAE6',
+        'light-surface-container-highest': '#D8E2DD',
+        'light-on-surface': '#24332F',
+        'light-surface-variant': '#DDEBE5',
+        'light-on-surface-variant': '#4A5B56',
+        'light-outline': '#6D7A76',
+        'light-outline-variant': '#C9D6D1',
+        'light-inverse-surface': '#24332F',
+        'light-inverse-on-surface': '#F7F9F8',
+        'light-inverse-primary': '#83B7A3',
+        'dark-primary': '#83B7A3',
+        'dark-on-primary': '#0E3129',
+        'dark-primary-container': '#245C4F',
+        'dark-on-primary-container': '#DDEBE5',
+        'dark-secondary': '#A6CFC0',
+        'dark-on-secondary': '#13352C',
+        'dark-secondary-container': '#24473E',
+        'dark-on-secondary-container': '#DDEBE5',
+        'dark-tertiary': '#F3BE68',
+        'dark-on-tertiary': '#422A00',
+        'dark-tertiary-container': '#614000',
+        'dark-on-tertiary-container': '#FDF1DC',
+        'dark-error': '#F29B96',
+        'dark-on-error': '#5C1B18',
+        'dark-error-container': '#8C332E',
+        'dark-on-error-container': '#FCE8E6',
+        'dark-background': '#131816',
+        'dark-on-background': '#E8EEEC',
+        'dark-surface': '#131816',
+        'dark-surface-dim': '#131816',
+        'dark-surface-bright': '#2C3532',
+        'dark-surface-container-lowest': '#0E1211',
+        'dark-surface-container-low': '#1A211F',
+        'dark-surface-container': '#202825',
+        'dark-surface-container-high': '#2A3330',
+        'dark-surface-container-highest': '#35403C',
+        'dark-on-surface': '#E8EEEC',
+        'dark-surface-variant': '#35403C',
+        'dark-on-surface-variant': '#B8C7C2',
+        'dark-outline': '#84948F',
+        'dark-outline-variant': '#35403C',
+        'dark-inverse-surface': '#E8EEEC',
+        'dark-inverse-on-surface': '#24332F',
+        'dark-inverse-primary': '#245C4F',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '18px',
+        'md': '18px',
+        'lg': '24px',
+        'xl': '28px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Crimson Pro"', 'sans-serif'],
+        'headline': ['"Crimson Pro"', 'sans-serif'],
+        'body': ['"Lato"', 'sans-serif'],
+        'label': ['"Lato"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '46px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.2px', fontWeight: '700' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '700' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '320ms',
+        'surface-exit': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@500;600&amp;family=Lato:wght@400;700&amp;display=swap" rel="stylesheet">
+  <style>
+    [hidden] { display: none !important; }
+    @keyframes wave-ripple {
+      0% { transform: scale(0.92); opacity: 0.75; }
+      100% { transform: scale(1.3); opacity: 0; }
+    }
+    @keyframes card-enter {
+      0% { opacity: 1; transform: translateY(6px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+    .audio-active .wave-ring {
+      animation: wave-ripple 1.4s cubic-bezier(0.2, 0, 0, 1) infinite;
+    }
+    .role-card-enter-1 {
+      animation: card-enter 220ms cubic-bezier(0.2, 0, 0, 1) both;
+    }
+    .role-card-enter-2 {
+      animation: card-enter 220ms cubic-bezier(0.2, 0, 0, 1) both;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .audio-active .wave-ring,
+      .role-card-enter-1,
+      .role-card-enter-2 {
+        animation: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-portal-bg text-portal-ink font-body antialiased selection:bg-portal-secondary">
+  <main class="min-h-[884px] w-full max-w-md mx-auto bg-portal-bg px-page-margin py-gutter-lg flex flex-col justify-between gap-gutter-lg" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- HEADER: MAATRA Logo + Tagline -->
+    <header class="flex items-center justify-between gap-gutter-sm pt-gutter-xs">
+      <div class="flex items-center gap-gutter-sm">
+        <div class="w-12 h-12 rounded-full bg-portal-secondary flex items-center justify-center shadow-sm shrink-0">
+          <svg class="w-7 h-7 text-portal-primary" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+            <rect x="13" y="5" width="6" height="22" rx="3" fill="currentColor"></rect>
+            <rect x="5" y="13" width="22" height="6" rx="3" fill="currentColor"></rect>
+            <circle cx="16" cy="16" r="3" fill="#FFFFFF"></circle>
+          </svg>
+        </div>
+        <div class="flex flex-col">
+          <span data-design-text-token="headline-md" class="font-body text-headline-md font-bold text-portal-primary tracking-wide">MAATRA</span>
+          <span data-design-text-token="label-sm" class="font-body text-label-sm text-light-on-surface-variant">Your health, made simpler.</span>
+        </div>
+      </div>
+
+      <button id="welcome-audio-btn" type="button" aria-label="Listen to welcome message" class="audio-trigger relative inline-flex items-center gap-gutter-xs rounded-full bg-portal-secondary text-portal-primary px-gutter-md py-gutter-sm shadow-sm transition-transform duration-state-change ease-state-change hover:scale-105 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-portal-primary">
+        <span class="wave-ring absolute inset-0 rounded-full border-2 border-portal-accent pointer-events-none"></span>
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" fill-opacity="0.2"></polygon>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+        </svg>
+        <span data-design-text-token="label-lg" class="font-body text-label-lg">Listen</span>
+      </button>
+    </header>
+
+    <!-- WELCOME SECTION + TWO EQUALLY PROMINENT ROLE CARDS -->
+    <section class="flex-1 flex flex-col justify-center gap-gutter-lg" aria-label="Choose your role">
+      <div class="flex flex-col gap-gutter-xs">
+        <h1 data-design-text-token="display-lg-mobile" class="font-body text-display-lg-mobile font-bold text-portal-ink text-balance">Welcome to MAATRA</h1>
+        <p data-design-text-token="body-lg" class="font-body text-body-lg text-light-on-surface-variant text-pretty">How would you like to continue?</p>
+      </div>
+
+      <!-- Vertically Stacked, Equally Prominent Role Cards -->
+      <div class="flex flex-col gap-gutter-md">
+
+        <!-- ROLE CARD 1: PATIENT -> Existing Patient Login & Sign Up -->
+        <a href="../maatra-login/PatientLogin.html" id="role-patient-card" aria-label="I&#39;m a Patient. View your medicines and daily health reminders." data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="role-card-enter-1 group relative w-full rounded bg-light-surface-container-lowest p-gutter-lg shadow-sm border-2 border-light-outline-variant/70 hover:border-portal-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-portal-primary flex items-center gap-gutter-md transition-transform duration-state-change ease-state-change hover:scale-[1.01] active:scale-[0.98]">
+          <!-- Friendly Elderly Patient Illustration -->
+          <div class="w-20 h-20 rounded bg-sunrise-bg border border-portal-warning/25 flex items-center justify-center shrink-0">
+            <svg class="w-16 h-16" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+              <!-- Soft Warm Backdrop Circle -->
+              <circle cx="32" cy="32" r="28" fill="#FDF4E7"></circle>
+              <!-- Silver Hair & Gentle Face -->
+              <circle cx="32" cy="23" r="11" fill="#DDEBE5"></circle>
+              <path d="M22 21c0-6 4.5-10 10-10s10 4 10 10" fill="#8A9693" fill-opacity="0.35"></path>
+              <circle cx="32" cy="24" r="8.5" fill="#F5D7C4"></circle>
+              <!-- Glasses (friendly elderly detail) -->
+              <circle cx="28.5" cy="23.5" r="2.6" stroke="#245C4F" stroke-width="1.4" fill="#FFFFFF" fill-opacity="0.5"></circle>
+              <circle cx="35.5" cy="23.5" r="2.6" stroke="#245C4F" stroke-width="1.4" fill="#FFFFFF" fill-opacity="0.5"></circle>
+              <line x1="31.1" y1="23.5" x2="32.9" y2="23.5" stroke="#245C4F" stroke-width="1.4"></line>
+              <!-- Gentle Smile -->
+              <path d="M29.5 27.5c1.5 1.4 3.5 1.4 5 0" stroke="#24332F" stroke-width="1.5" stroke-linecap="round"></path>
+              <!-- Sage Cardigan Shoulders -->
+              <path d="M16 52c0-8.5 7.2-15 16-15s16 6.5 16 15" fill="#245C4F" fill-opacity="0.88"></path>
+              <path d="M28 37l4 6 4-6" fill="#FFFFFF" fill-opacity="0.9"></path>
+              <!-- Subtle Heart Wellness Badge -->
+              <circle cx="48" cy="46" r="7" fill="#FFFFFF" stroke="#E6A23C" stroke-width="1.5"></circle>
+              <path d="M48 49.5s-3.5-2.1-3.5-4.3a2 2 0 0 1 3.5-1.3 2 2 0 0 1 3.5 1.3c0 2.2-3.5 4.3-3.5 4.3z" fill="#E6A23C"></path>
+            </svg>
+          </div>
+
+          <!-- Role Copy + Per-Card Audio Button -->
+          <div class="flex-1 flex flex-col gap-gutter-xs min-w-0">
+            <div class="flex items-center justify-between gap-gutter-xs">
+              <h2 data-design-text-token="headline-md" class="font-body text-headline-md font-bold text-portal-ink">I&#39;m a Patient</h2>
+              <button type="button" data-role-audio="patient" aria-label="Listen to Patient role description" class="card-audio-btn relative w-9 h-9 rounded-full bg-portal-secondary text-portal-primary flex items-center justify-center shrink-0 transition-transform duration-state-change ease-state-change hover:scale-105 active:scale-95">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" fill-opacity="0.2"></polygon>
+                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                </svg>
+              </button>
+            </div>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant text-pretty">View your medicines and daily health reminders.</p>
+            <div class="flex items-center gap-gutter-xs pt-gutter-xs text-portal-primary">
+              <span data-design-text-token="label-sm" class="font-body text-label-sm">Continue as Patient</span>
+              <svg class="w-4 h-4 transition-transform duration-state-change group-hover:translate-x-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12h14"></path><polyline points="12 5 19 12 12 19"></polyline>
+              </svg>
+            </div>
+          </div>
+        </a>
+
+        <!-- ROLE CARD 2: PHARMACIST -> Pharmacist Login -->
+        <button type="button" id="role-pharmacist-card" aria-label="I&#39;m a Pharmacist. Manage prescriptions and approve medication schedules." data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="role-card-enter-2 group relative w-full text-left rounded bg-light-surface-container-lowest p-gutter-lg shadow-sm border-2 border-light-outline-variant/70 hover:border-portal-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-portal-primary flex items-center gap-gutter-md transition-transform duration-state-change ease-state-change hover:scale-[1.01] active:scale-[0.98]">
+          <!-- Professional Pharmacist Wearing White Coat Illustration -->
+          <div class="w-20 h-20 rounded bg-portal-secondary/70 border border-portal-primary/20 flex items-center justify-center shrink-0">
+            <svg class="w-16 h-16" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+              <circle cx="32" cy="32" r="28" fill="#DDEBE5"></circle>
+              <!-- Head & Hair -->
+              <circle cx="32" cy="23" r="9.5" fill="#24332F"></circle>
+              <circle cx="32" cy="24.5" r="8" fill="#F2D0BA"></circle>
+              <path d="M29.5 28c1.5 1.2 3.5 1.2 5 0" stroke="#24332F" stroke-width="1.4" stroke-linecap="round"></path>
+              <!-- Crisp White Medical Coat -->
+              <path d="M16 52c0-8.5 7.2-15 16-15s16 6.5 16 15" fill="#FFFFFF" stroke="#245C4F" stroke-width="1.6"></path>
+              <!-- Green Scrub Collar -->
+              <path d="M27 37l5 7 5-7" fill="#245C4F"></path>
+              <!-- Stethoscope Loop -->
+              <path d="M24 39c0 5 3.5 8 8 8s8-3 8-8" stroke="#83B7A3" stroke-width="2" stroke-linecap="round"></path>
+              <!-- Medical Cross Badge on Coat -->
+              <circle cx="48" cy="46" r="7" fill="#245C4F"></circle>
+              <rect x="46.8" y="42.5" width="2.4" height="7" rx="1" fill="#FFFFFF"></rect>
+              <rect x="44.5" y="44.8" width="7" height="2.4" rx="1" fill="#FFFFFF"></rect>
+            </svg>
+          </div>
+
+          <!-- Role Copy + Per-Card Audio Button -->
+          <div class="flex-1 flex flex-col gap-gutter-xs min-w-0">
+            <div class="flex items-center justify-between gap-gutter-xs">
+              <h2 data-design-text-token="headline-md" class="font-body text-headline-md font-bold text-portal-ink">I&#39;m a Pharmacist</h2>
+              <span role="button" tabindex="0" data-role-audio="pharmacist" aria-label="Listen to Pharmacist role description" class="card-audio-btn relative w-9 h-9 rounded-full bg-portal-secondary text-portal-primary flex items-center justify-center shrink-0 transition-transform duration-state-change ease-state-change hover:scale-105 active:scale-95">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" fill-opacity="0.2"></polygon>
+                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                </svg>
+              </span>
+            </div>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant text-pretty">Manage prescriptions and approve medication schedules.</p>
+            <div class="flex items-center gap-gutter-xs pt-gutter-xs text-portal-primary">
+              <span data-design-text-token="label-sm" class="font-body text-label-sm">Continue as Pharmacist</span>
+              <svg class="w-4 h-4 transition-transform duration-state-change group-hover:translate-x-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12h14"></path><polyline points="12 5 19 12 12 19"></polyline>
+              </svg>
+            </div>
+          </div>
+        </button>
+
+      </div>
+
+      <!-- Subtle Status Feedback when Pharmacist card is tapped -->
+      <div id="pharmacist-route-notice" hidden class="rounded-sm bg-portal-secondary text-portal-primary px-gutter-md py-gutter-sm flex items-center justify-center gap-gutter-xs text-center">
+        <span class="w-2 h-2 rounded-full bg-portal-primary shrink-0"></span>
+        <span data-design-text-token="label-sm" class="font-body text-label-sm">Opening Pharmacist Login…</span>
+      </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="pt-gutter-xs pb-gutter-xs text-center">
+      <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">Choose your role to continue</p>
+    </footer>
+
+  </main>
+
+  <script>
+    (function () {
+      const welcomeAudioBtn = document.getElementById('welcome-audio-btn');
+      const pharmacistCard = document.getElementById('role-pharmacist-card');
+      const pharmacistNotice = document.getElementById('pharmacist-route-notice');
+
+      const audioScripts = {
+        welcome: "Welcome to MAATRA. Your health, made simpler. How would you like to continue? Choose I'm a Patient, or I'm a Pharmacist.",
+        patient: "I'm a Patient. View your medicines and daily health reminders.",
+        pharmacist: "I'm a Pharmacist. Manage prescriptions and approve medication schedules."
+      };
+
+      function speakPrompt(key, triggerEl) {
+        if (triggerEl) {
+          triggerEl.classList.add('audio-active');
+          setTimeout(() => triggerEl.classList.remove('audio-active'), 2400);
+        }
+        try {
+          if ('speechSynthesis' in window) {
+            window.speechSynthesis.cancel();
+            const utter = new SpeechSynthesisUtterance(audioScripts[key] || audioScripts.welcome);
+            utter.rate = 0.9;
+            window.speechSynthesis.speak(utter);
+          }
+        } catch (e) {}
+      }
+
+      welcomeAudioBtn.addEventListener('click', () => {
+        speakPrompt('welcome', welcomeAudioBtn);
+      });
+
+      document.querySelectorAll('.card-audio-btn').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const key = btn.getAttribute('data-role-audio') || 'welcome';
+          speakPrompt(key, welcomeAudioBtn);
+        });
+        btn.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            e.stopPropagation();
+            const key = btn.getAttribute('data-role-audio') || 'welcome';
+            speakPrompt(key, welcomeAudioBtn);
+          }
+        });
+      });
+
+      pharmacistCard.addEventListener('click', () => {
+        pharmacistNotice.hidden = false;
+        setTimeout(() => { pharmacistNotice.hidden = true; }, 2800);
+      });
+    })();
+  </script>
+
+
+</body></html>
