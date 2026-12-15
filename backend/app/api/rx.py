@@ -10,11 +10,13 @@ from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile
 from starlette.formparsers import MultiPartException, MultiPartParser
 
+from scripts.ai.triage_secondary import AdaptionTriage
+
 from ..db.base import claim_upload, get_upload_status, save_upload
 from ..extraction.cropper import MAX_IMAGE_BYTES, crop_base64, jpeg_bytes, load_image
 from ..extraction.gemini_client import ExtractionFailed, ExtractionUnavailable, extract_prescription
 from ..safety_gate.approval import ADVISORY
-from ..safety_gate.validator import secondary_flags, validate_medicine
+from ..safety_gate.validator import secondary_triage, validate_medicine
 from ..schemas.prescription import (
     PharmacistClaimRequest,
     PharmacistClaimResponse,
@@ -92,7 +94,8 @@ def assess_upload(data: bytes) -> UploadResponse:
     warnings = []
     for row in extraction.medicines:
         catalog_id, flags = validate_medicine(row)
-        flags.extend(secondary_flags(row))
+        triage = secondary_triage(row)
+        flags.extend(triage.flags)
         crop = None
         if len(row.bounding_boxes) == 1:
             try:
@@ -106,6 +109,7 @@ def assess_upload(data: bytes) -> UploadResponse:
             "catalog_id": catalog_id,
             "crop_base64": crop,
             "triage_flags": flags,
+            "adaption_triage": triage.model_dump(),
             "requires_blind_entry": extraction.is_handwritten or bool(flags),
         })
         warnings.extend(flags)
@@ -180,7 +184,8 @@ def prescription_status(
         raise HTTPException(404, "Prescription not found")
 
     stored_status, review_data = result
-    if stored_status in {"pending_review", "pharmacist_claimed", "rejected"}:
+    if stored_status in {"pending_review", "pharmacist_claimed", "in_review", "flagged_conflict",
+                         "approved", "needs_clarification", "rejected"}:
         patient_status = "rejected" if stored_status == "rejected" else "pending_review"
         return PrescriptionStatusResponse(
             rx_id=str(rx_id),
@@ -204,7 +209,6 @@ def prescription_status(
 @router.post(
     "/api/pharmacist/claim",
     response_model=PharmacistClaimResponse,
-    response_model_exclude_unset=True,
 )
 def claim_prescription(
     request: PharmacistClaimRequest,
@@ -230,9 +234,11 @@ def claim_prescription(
     try:
         medicines = []
         for number, source in enumerate(review_data["medicines"], start=1):
-            blind = bool(source["requires_blind_entry"] or source.get("triage_flags"))
+            flags = list(dict.fromkeys(source.get("triage_flags", [])))
+            blind = bool(review_data["is_handwritten"] or source.get("requires_blind_entry") or flags)
+            triage = source.get("adaption_triage") or AdaptionTriage(status="not_recorded", label=None, reason=None)
             row = {field: source.get(field) for field in ("name", "brand", "catalog_id", "crop_base64")}
-            row.update(row_number=number, requires_blind_entry=blind, triage_flags=source.get("triage_flags", []))
+            row.update(row_number=number, requires_blind_entry=blind, triage_flags=flags, adaption_triage=triage)
             if not blind:
                 row.update({field: source.get(field) for field in ("raw_pattern", "raw_frequency", "food_rule", "duration_days")})
             medicines.append(row)

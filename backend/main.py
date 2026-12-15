@@ -1,4 +1,5 @@
 import os
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -7,11 +8,18 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from .app.api.rx import router
 from .app.api.approval import router as approval_router
+from .app.db.base import init_db
 
 
 load_dotenv(Path(__file__).resolve().parents[1] / ".env")
 
-app = FastAPI(title="MAATRA")
+@asynccontextmanager
+async def lifespan(_app):
+    init_db()
+    yield
+
+
+app = FastAPI(title="MAATRA", lifespan=lifespan)
 origins = ["http://localhost:5173", "http://127.0.0.1:5173"]
 origins.extend(origin.strip() for origin in os.getenv("CORS_ORIGINS", "").split(",") if origin.strip())
 app.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=["GET", "POST"], allow_headers=["Content-Type", "Authorization"])

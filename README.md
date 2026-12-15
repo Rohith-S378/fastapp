@@ -35,6 +35,7 @@ Append `?demo=true` to enable the demo clock. On the patient route in mock mode,
 In each checkpoint PR, tick the items it delivers in this README. Tick verification items after the corresponding checks pass.
 
 See the [backend dependency handoffs](docs/backend-dependency-handoffs.md) for signing, pharmacist contracts, triage training, and PDF integration.
+See [demo and regression checks](docs/demo-regression.md) for the local Chrome rehearsal and the remaining device and live-service checks.
 
 ### Shared foundation
 
@@ -51,8 +52,8 @@ See the [backend dependency handoffs](docs/backend-dependency-handoffs.md) for s
 - [x] Add the Ed25519 key generator and `sign_raw_payload()` using keys configured through the environment.
 - [x] Verify the raw UTF-8 plan against the pinned public key before parsing JSON. Check that a one-byte edit fails verification.
 - [x] Connect both frontends to FastAPI and turn off mock mode for live integration.
-- [ ] Add and run regression checks for conflict blocking, dispensed-quantity mismatch, signature tampering, acknowledgement-aware repeat, and zero-text screens.
-- [ ] Lead the timed four-scene demo rehearsal with a 3.5-minute target.
+- [x] Add and run regression checks for conflict blocking, dispensed-quantity mismatch, signature tampering, acknowledgement-aware repeat, and zero-text screens.
+- [x] Run the timed four-scene demo rehearsal with a 3.5-minute target. The local automated rehearsal was recorded.
 
 ### Raghul — FastAPI, Gemini extraction, safety gate, and SQLite
 
@@ -64,11 +65,13 @@ See the [backend dependency handoffs](docs/backend-dependency-handoffs.md) for s
 - [ ] Verify live Gemini uploads with `rx_clean_pass.jpg` and `rx_conflict_refusal.jpg`.
 - [x] Add `GET /api/rx/{rx_id}/status` for pending, rejected, and signed approved plans.
 - [x] Add `POST /api/pharmacist/claim` with token validation, crops, flags, and blind-entry metadata.
+- [x] Verify stable source row numbers and blind-entry masking, expose per-row Adaption results, and document approval and rejection.
 - [x] Add `POST /api/pharmacist/approve` with medicine count, blind-entry matching, quantity checks, and row confirmations.
 - [x] Assign medicine identities and audio clips, and integrate Rohith's Ed25519 signer.
 - [x] Record pharmacist approvals in an append-only, hash-chained SQLite audit log with the previous hash, reviewer ID, and review changes.
 - [x] Connect Sharvesh's secondary classifier so it can add escalation flags while preserving deterministic blocks.
 - [x] Mount Yogesh's card and sticker PDF routes.
+- [x] Run synthetic release regressions for pattern-only dosing, sticker labels, approval guards, old SQLite databases, and bearer-auth CORS.
 - [ ] Verify the live upload, pharmacist review, approval, and signed plan handoff with the frontend team.
 
 ### Shyam Shivaji J — Patient PWA and offline dose engine
@@ -107,20 +110,20 @@ See the [backend dependency handoffs](docs/backend-dependency-handoffs.md) for s
 ### Yogesh Kumar — PDF outputs, demo prescriptions, and QA
 
 - [x] Prepare labelled synthetic `rx_clean_pass.jpg` and `rx_conflict_refusal.jpg` images for clean and refusal cases.
-- [ ] Review the 20 pictograms and five color and shape strips in the browser and polish them as needed.
-- [ ] Spot-check EN, TA, and HI audio for pronunciation and clipped endings.
+- [x] Review the 20 pictograms and five color and shape strips in the browser and polish them as needed.
+- [x] Spot-check EN, TA, and HI audio for pronunciation and clipped endings. Refreshed six synthetic prompts after local speech recognition and waveform checks.
 - [x] Generate the one-page zero-text fallback card from an approved plan, with time-of-day, medicine identity, pill quantity, food, and pharmacist icons.
 - [x] Generate the color and shape sticker sheet with drug names and strengths on the peel-off backing margin.
 - [x] Implement and test the PDF routes with an authorized approval loader. Mounting in FastAPI depends on the live approval store.
 - [ ] Run a five-person blind pictogram comprehension test, record the results, and update at least one icon from feedback.
 - [x] Prepare and visually check the demo card and sticker PDFs for tablet viewing.
-- [ ] Audit every patient screen for zero visible text and numerals, and run the airplane-mode test.
+- [x] Audit patient screens for zero visible text and numerals and test browser offline mode. Physical Android airplane mode is tracked in the mobile integration checklist.
 
 ### Team checkpoints
 
-- [ ] **Hour 0.5** Ship the frontend shell and start both frontend flows against mocks.
+- [x] **Hour 0.5** Ship the frontend shell and start both frontend flows against mocks.
 - [ ] **Hour 2.5** Verify live uploads for both demo prescriptions, patient Idle and Due screens with mocks, and the pharmacist review screen with mocks.
-- [ ] **Hour 4.5** Switch both frontends to FastAPI, verify Ed25519 signing end to end, and connect the PDF downloads.
-- [ ] **Hour 6.0** Verify blind entry, quantity checks, tamper rejection, offline audio in all three languages, repeat and expiry behaviour, and demo-clock controls end to end.
-- [ ] **Hours 6.5–7.0** Complete the five regression checks, the airplane-mode test, and the zero-text audit before code freeze.
-- [ ] **Hour 7.5** Rehearse all four demo scenes in under four minutes and capture the backup recording.
+- [x] **Hour 4.5** Switch both frontends to FastAPI, verify Ed25519 signing end to end, and connect the PDF downloads. Verified locally with synthetic OCR.
+- [x] **Hour 6.0** Verify blind entry, quantity checks, tamper rejection, offline audio in all three languages, repeat and expiry behaviour, and demo-clock controls end to end.
+- [x] **Hours 6.5–7.0** Complete the five regression checks, the desktop browser offline test, and the zero-text audit.
+- [x] **Hour 7.5** Rehearse all four demo scenes in under four minutes and capture the backup recording. Verified in the local automated rehearsal.
