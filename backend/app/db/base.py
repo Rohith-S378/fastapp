@@ -9,7 +9,7 @@ from uuid import uuid4
 from sqlalchemy.orm import DeclarativeBase
 
 from ..safety_gate.approval import json_text, prepare_approval
-from ..schemas.prescription import PharmacistApprovalRequest
+from ..schemas.prescription import PharmacistApprovalRequest, PharmacistReviewDecision
 from .audit import append_audit_log
 from .db_utils import get_db_path
 
@@ -106,12 +106,14 @@ def claim_upload(rx_id: str, claim_token: str, reviewer_id: str) -> tuple[str, d
     return status, review_data
 
 
-def approve_upload(request: PharmacistApprovalRequest, reviewer_id: str) -> dict | None:
+def approve_upload(request: PharmacistApprovalRequest | PharmacistReviewDecision, reviewer_id: str) -> dict | None:
     rx_id = str(request.rx_id)
     claim_hash = hashlib.sha256(request.claim_token.encode("utf-8")).hexdigest()
-    submission = request.model_dump(mode="json", exclude={"claim_token", "action", "pharmacist_id"})
-    submission["medicines"].sort(key=lambda row: row["row_number"])
-    submission_hash = hashlib.sha256(json_text(submission).encode("utf-8")).hexdigest()
+    submission_hash = None
+    if isinstance(request, PharmacistApprovalRequest):
+        submission = request.model_dump(mode="json", exclude={"claim_token", "action", "pharmacist_id"})
+        submission["medicines"].sort(key=lambda row: row["row_number"])
+        submission_hash = hashlib.sha256(json_text(submission).encode("utf-8")).hexdigest()
 
     with closing(sqlite3.connect(get_db_path())) as db, db:
         db.execute("BEGIN IMMEDIATE")
@@ -124,12 +126,12 @@ def approve_upload(request: PharmacistApprovalRequest, reviewer_id: str) -> dict
             raise ValueError("Stored prescription review data is invalid")
         if not hmac.compare_digest(stored_hash, claim_hash) or review.get("reviewer_id") != reviewer_id:
             raise PermissionError("This prescription is not claimed by the current reviewer")
-        if status == "signed" and request.action == "approved" and review.get("approval_request_hash") == submission_hash:
+        if status == "signed" and submission_hash and review.get("approval_request_hash") == submission_hash:
             return {"status": "approved", **review["signed_plan"], "surplus": review["approval_surplus"]}
         if status != "pharmacist_claimed":
             raise ReviewClosed("This prescription is no longer open for approval")
 
-        if request.action != "approved":
+        if isinstance(request, PharmacistReviewDecision):
             append_audit_log(db, rx_id, request.action, reviewer_id, {"action": request.action})
             db.execute("UPDATE prescriptions SET status = ? WHERE rx_id = ?", (request.action, rx_id))
             return {"status": request.action}

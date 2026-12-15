@@ -1,12 +1,37 @@
+import json
 import os
+from typing import Literal
 
 import httpx
+from pydantic import BaseModel
 
 
 VALID = "VALID_IN_SCOPE"
 CONFLICT = "CONFLICT_DETECTED"
 ESCALATE = "OUT_OF_SCOPE_ESCALATE"
 LABELS = (VALID, CONFLICT, ESCALATE)
+REASONS = {
+    VALID: ("FIXED_DAILY",),
+    CONFLICT: ("CONTRADICTORY_DIRECTIONS",),
+    ESCALATE: ("UNSUPPORTED_FORM", "UNSUPPORTED_SCHEDULE", "UNREADABLE_DIRECTIONS"),
+}
+FLAGS = {
+    CONFLICT: ("SECONDARY_CONFLICT_DETECTED",),
+    ESCALATE: ("SECONDARY_OUT_OF_SCOPE_ESCALATE",),
+}
+
+
+class AdaptionTriage(BaseModel):
+    status: Literal["classified", "not_configured", "unavailable", "not_recorded"]
+    label: Literal["VALID_IN_SCOPE", "CONFLICT_DETECTED", "OUT_OF_SCOPE_ESCALATE"] | None
+    reason: Literal["FIXED_DAILY", "CONTRADICTORY_DIRECTIONS", "UNSUPPORTED_FORM",
+                    "UNSUPPORTED_SCHEDULE", "UNREADABLE_DIRECTIONS"] | None
+
+    @property
+    def flags(self) -> tuple[str, ...]:
+        if self.status == "unavailable":
+            return ("SECONDARY_TRIAGE_UNAVAILABLE",)
+        return FLAGS.get(self.label, ())
 
 
 def instruction(text: str) -> str:
@@ -20,7 +45,7 @@ def instruction(text: str) -> str:
     )
 
 
-def predict_label(text: str) -> str:
+def _completion(text: str, *, with_reason: bool = False) -> str:
     endpoint = os.getenv("ADAPTION_TRIAGE_ENDPOINT")
     model = os.getenv("ADAPTION_TRIAGE_MODEL")
     if not endpoint or not model:
@@ -28,30 +53,52 @@ def predict_label(text: str) -> str:
     if not text.strip() or len(text) > 2000:
         raise ValueError("Expected one non-empty prescription line of up to 2000 characters")
     token = os.getenv("ADAPTION_TRIAGE_TOKEN")
+    prompt = instruction(text)
+    if with_reason:
+        format_instruction = (
+            'Reply with one JSON object containing "label" and "reason". '
+            "Choose one reason code allowed for that label: "
+            + json.dumps(REASONS) + ". Do not include prescription details or other text."
+        )
+        prompt = prompt.replace("Reply with exactly one label.", format_instruction, 1)
     response = httpx.post(
         endpoint,
         headers={"Authorization": f"Bearer {token}"} if token else {},
-        json={"model": model, "temperature": 0, "max_tokens": 32,
-              "messages": [{"role": "user", "content": instruction(text)}]},
+        json={"model": model, "temperature": 0, "max_tokens": 80 if with_reason else 32,
+              "messages": [{"role": "user", "content": prompt}]},
         timeout=8,
     )
     response.raise_for_status()
     value = response.json()["choices"][0]["message"]["content"]
-    if not isinstance(value, str) or value.strip() not in LABELS:
-        raise ValueError("Unexpected triage label")
+    if not isinstance(value, str):
+        raise ValueError("Unexpected triage response")
     return value.strip()
 
 
-def triage_secondary(text: str) -> tuple[str, ...]:
-    """Return additional review flags for a redacted line. An empty result clears no existing flags."""
+def predict_label(text: str) -> str:
+    value = _completion(text)
+    if value not in LABELS:
+        raise ValueError("Unexpected triage label")
+    return value
+
+
+def classify_secondary(text: str) -> AdaptionTriage:
     if not os.getenv("ADAPTION_TRIAGE_ENDPOINT") and not os.getenv("ADAPTION_TRIAGE_MODEL"):
-        return ()
+        return AdaptionTriage(status="not_configured", label=None, reason=None)
     try:
-        label = predict_label(text)
+        value = _completion(text, with_reason=True)
+        if value in LABELS:
+            return AdaptionTriage(status="classified", label=value, reason=None)
+        result = json.loads(value)
+        if not isinstance(result, dict) or result.get("label") not in LABELS:
+            raise ValueError("Unexpected triage label")
+        label = result["label"]
+        reason = result.get("reason")
+        return AdaptionTriage(status="classified", label=label, reason=reason if reason in REASONS[label] else None)
     except (RuntimeError, httpx.HTTPError, ValueError, TypeError, KeyError, IndexError):
-        return ("SECONDARY_TRIAGE_UNAVAILABLE",)
-    if label == CONFLICT:
-        return ("SECONDARY_CONFLICT_DETECTED",)
-    if label == ESCALATE:
-        return ("SECONDARY_OUT_OF_SCOPE_ESCALATE",)
-    return ()
+        return AdaptionTriage(status="unavailable", label=None, reason=None)
+
+
+def triage_secondary(text: str) -> tuple[str, ...]:
+    """Return only additive flags for callers that do not need the classifier result."""
+    return classify_secondary(text).flags

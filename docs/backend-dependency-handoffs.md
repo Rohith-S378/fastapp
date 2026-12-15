@@ -28,7 +28,7 @@ Serve the resulting checkpoint behind a Chat Completions endpoint. Set `ADAPTION
 python -m scripts.ai.maatra_triage evaluate .venv/maatra-triage/held-out.csv
 ```
 
-`triage_secondary(text)` accepts one redacted medicine line and returns only additional flags. Append those flags to the deterministic gate's existing result. An empty result has no effect. The evaluator reports actual and missed conflicts. It reports `3 / actual_conflicts` only when zero conflict cases were missed. This bound describes the synthetic holdout and cannot establish clinical performance.
+`classify_secondary(text)` accepts one redacted medicine line and requests a model label and an allowlisted reason code. The stored result is returned per row as `adaption_triage` in the pharmacist claim. Older label-only models still contribute their actual label and report a null reason. `triage_secondary(text)` exposes the same additive flags to callers that only need flags. The evaluator reports actual and missed conflicts. It reports `3 / actual_conflicts` only when zero conflict cases were missed. This bound describes the synthetic holdout and cannot establish clinical performance.
 
 ## Yogesh's demo images and PDF exports
 

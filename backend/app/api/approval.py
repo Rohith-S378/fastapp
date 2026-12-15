@@ -10,15 +10,21 @@ from ...print.routes import ApprovedPrintData, print_router
 from ..db.base import ReviewClosed, approve_upload, get_upload_status
 from ..safety_gate.approval import ApprovalError
 from ..safety_gate.validator import catalog
-from ..schemas.prescription import PharmacistApprovalRequest
+from ..schemas.prescription import (
+    PharmacistApprovalRequest,
+    PharmacistApprovalResponse,
+    PharmacistDecisionResponse,
+    PharmacistReviewDecision,
+)
 from .auth import reviewer
 
 
 router = APIRouter()
 
 
-@router.post("/api/pharmacist/approve")
-def approve(request: PharmacistApprovalRequest, response: Response, reviewer_id: str = Depends(reviewer)):
+@router.post("/api/pharmacist/approve", response_model=PharmacistApprovalResponse | PharmacistDecisionResponse)
+def approve(request: PharmacistApprovalRequest | PharmacistReviewDecision, response: Response,
+            reviewer_id: str = Depends(reviewer)):
     response.headers["Cache-Control"] = "no-store"
     try:
         result = approve_upload(request, reviewer_id)
