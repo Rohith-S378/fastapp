@@ -44,7 +44,7 @@ def predict_label(text: str) -> str:
 
 def triage_secondary(text: str) -> tuple[str, ...]:
     """Return additional review flags for a redacted line. An empty result clears no existing flags."""
-    if not os.getenv("ADAPTION_TRIAGE_ENDPOINT") and not os.getenv("ADAPTION_TRIAGE_MODEL"):
+    if not os.getenv("ADAPTION_TRIAGE_ENDPOINT") or not os.getenv("ADAPTION_TRIAGE_MODEL"):
         return ()
     try:
         label = predict_label(text)

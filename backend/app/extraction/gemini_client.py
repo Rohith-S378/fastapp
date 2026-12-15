@@ -46,6 +46,8 @@ def extract_prescription(image_data: bytes) -> GeminiRxExtraction:
                     response_json_schema=GeminiRxExtraction.model_json_schema(),
                 ),
             )
+        if not isinstance(response.text, str):
+            raise ExtractionFailed("Prescription extraction returned no structured result")
         return GeminiRxExtraction.model_validate_json(response.text)
-    except (errors.APIError, httpx.RequestError, ValidationError) as error:
+    except (errors.APIError, httpx.RequestError, ValidationError, TypeError, AttributeError, ValueError) as error:
         raise ExtractionFailed("Prescription extraction failed") from error

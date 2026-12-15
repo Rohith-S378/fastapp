@@ -46,10 +46,11 @@ def _append_legacy_log(db, rx_id, action, reviewer_id, changes, plan_hash, at) -
 
 
 def append_audit_log(db: sqlite3.Connection, rx_id: str, action: str, reviewer_id: str, changes: dict,
-                     plan_hash: str = "") -> None:
+                     plan_hash: str = "", original_extraction: dict | None = None) -> None:
     db.execute("""CREATE TABLE IF NOT EXISTS audit_logs (
-        sequence INTEGER PRIMARY KEY, rx_id TEXT NOT NULL, reviewer_id TEXT NOT NULL,
-        created_at TEXT NOT NULL, diff_json TEXT NOT NULL, prev_hash TEXT NOT NULL, entry_hash TEXT NOT NULL UNIQUE
+        sequence INTEGER PRIMARY KEY, rx_id TEXT NOT NULL, action TEXT NOT NULL, reviewer_id TEXT NOT NULL,
+        created_at TEXT NOT NULL, original_extraction_json TEXT NOT NULL, diff_json TEXT NOT NULL,
+        plan_hash TEXT NOT NULL, prev_hash TEXT NOT NULL, entry_hash TEXT NOT NULL UNIQUE
     )""")
     db.execute("""CREATE TRIGGER IF NOT EXISTS audit_no_update BEFORE UPDATE ON audit_logs
         BEGIN SELECT RAISE(ABORT, 'Approval audit is append-only'); END""")
@@ -60,11 +61,19 @@ def append_audit_log(db: sqlite3.Connection, rx_id: str, action: str, reviewer_i
         # Continue an existing chain using the format that produced its historical hashes.
         _append_legacy_log(db, rx_id, action, reviewer_id, changes, plan_hash, at)
         return
+    # Forward-compatible migration for databases created by the first audit
+    # schema. Empty values make the historical limitation explicit while all
+    # newly appended events are fully bound by the chain.
+    columns = _columns(db)
+    for column in ("action", "original_extraction_json", "plan_hash"):
+        if column not in columns:
+            db.execute(f"ALTER TABLE audit_logs ADD COLUMN {column} TEXT NOT NULL DEFAULT ''")
     previous = db.execute("SELECT entry_hash FROM audit_logs ORDER BY sequence DESC LIMIT 1").fetchone()
-    entry = (rx_id, reviewer_id, at, json_text(changes), previous[0] if previous else "0" * 64)
+    entry = (rx_id, action, reviewer_id, at, json_text(original_extraction or {}), json_text(changes),
+             plan_hash, previous[0] if previous else "0" * 64)
     entry_hash = hashlib.sha256(json_text(entry).encode("utf-8")).hexdigest()
-    db.execute("""INSERT INTO audit_logs (rx_id, reviewer_id, created_at, diff_json, prev_hash, entry_hash)
-        VALUES (?, ?, ?, ?, ?, ?)""", (*entry, entry_hash))
+    db.execute("""INSERT INTO audit_logs (rx_id, action, reviewer_id, created_at, original_extraction_json,
+        diff_json, plan_hash, prev_hash, entry_hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""", (*entry, entry_hash))
 
 
 def verify_audit_chain() -> bool:
@@ -75,11 +84,12 @@ def verify_audit_chain() -> bool:
             return True
         if "sequence" in columns:
             expected_prev = "0" * 64
-            rows = db.execute("SELECT rx_id, reviewer_id, created_at, diff_json, prev_hash, entry_hash FROM audit_logs ORDER BY sequence")
+            rows = db.execute("""SELECT rx_id, action, reviewer_id, created_at, original_extraction_json,
+                diff_json, plan_hash, prev_hash, entry_hash FROM audit_logs ORDER BY sequence""")
             for row in rows:
-                if row[4] != expected_prev or row[5] != hashlib.sha256(json_text(row[:5]).encode("utf-8")).hexdigest():
+                if row[7] != expected_prev or row[8] != hashlib.sha256(json_text(row[:8]).encode("utf-8")).hexdigest():
                     return False
-                expected_prev = row[5]
+                expected_prev = row[8]
             return True
         cursor = db.execute(
             "SELECT id, rx_id, action, reviewer_id, timestamp_utc, "
@@ -114,11 +124,13 @@ def get_audit_logs_for_rx(rx_id: str) -> list[dict]:
         if not columns:
             return []
         if "sequence" in columns:
-            rows = db.execute("""SELECT sequence, reviewer_id, created_at, diff_json, prev_hash, entry_hash
+            rows = db.execute("""SELECT sequence, action, reviewer_id, created_at, original_extraction_json,
+                diff_json, plan_hash, prev_hash, entry_hash
                 FROM audit_logs WHERE rx_id = ? ORDER BY sequence""", (rx_id,))
             return [
-                {"id": row[0], "rx_id": rx_id, "reviewer_id": row[1], "timestamp_utc": row[2],
-                 "review_changes": json.loads(row[3]), "prev_hash": row[4], "entry_hash": row[5]}
+                {"id": row[0], "rx_id": rx_id, "action": row[1], "reviewer_id": row[2], "timestamp_utc": row[3],
+                 "original_extraction": json.loads(row[4]), "review_changes": json.loads(row[5]),
+                 "plan_hash": row[6], "prev_hash": row[7], "entry_hash": row[8]}
                 for row in rows
             ]
         cursor = db.execute(
