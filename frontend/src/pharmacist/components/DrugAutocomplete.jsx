@@ -8,7 +8,9 @@ function normalize(value) {
 
 const drugs = catalogue.map((drug) => ({
   ...drug,
-  searchText: normalize([drug.brand_name, drug.generic_name, ...drug.aliases, drug.strength, drug.form].join(' ')),
+  displayStrength: drug.requires_formulation_verification ? 'Verify strength' : drug.strength,
+  searchText: normalize([drug.brand_name, drug.generic_name, ...drug.aliases,
+    drug.requires_formulation_verification ? '' : drug.strength, drug.form].join(' ')),
 }));
 
 export default function DrugAutocomplete({ catalogId, writtenName, draft, onDraftChange }) {
@@ -59,7 +61,7 @@ export default function DrugAutocomplete({ catalogId, writtenName, draft, onDraf
             <li id={`${id}-${drug.id}`} key={drug.id} role="option" aria-selected={active === index}
               onPointerDown={(event) => event.preventDefault()} onClick={() => choose(drug)}>
               <strong>{drug.brand_name}</strong>
-              <span>{drug.generic_name} · {drug.strength} · {drug.form}</span>
+              <span>{drug.generic_name} · {drug.displayStrength} · {drug.form}</span>
             </li>
           ))}
         </ul>
@@ -69,7 +71,7 @@ export default function DrugAutocomplete({ catalogId, writtenName, draft, onDraf
         <dl className="drug-details" aria-label="Selected medicine details">
           <div><dt>Brand</dt><dd>{selected.brand_name}</dd></div>
           <div><dt>Generic</dt><dd>{selected.generic_name}</dd></div>
-          <div><dt>{selected.form === 'syrup' ? 'Pack size' : 'Strength'}</dt><dd>{selected.strength}</dd></div>
+          <div><dt>{selected.form === 'syrup' ? 'Pack size' : 'Strength'}</dt><dd>{selected.displayStrength}</dd></div>
           <div><dt>Form</dt><dd>{selected.form}</dd></div>
         </dl>
       )}

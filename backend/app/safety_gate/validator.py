@@ -101,7 +101,7 @@ def validate_medicine(row: MedicineExtraction) -> tuple[str | None, list[str]]:
         flags.append("OUT_OF_SCOPE_SYRUP")
     elif row.form == "other" or (drug and not drug["in_scope_v1"]):
         flags.append("OUT_OF_SCOPE_FORM")
-    if drug is None:
+    if drug is None or drug.get("requires_formulation_verification"):
         flags.append("UNVERIFIED_CATALOG_ENTRY")
     elif row.form not in {"unknown", drug["form"]}:
         flags.append("CONFLICT_DETECTED")

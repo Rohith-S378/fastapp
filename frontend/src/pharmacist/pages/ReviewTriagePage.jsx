@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowRight, Check, FileText, Maximize2, ShieldAlert, Triangl
 import ApprovalFields from '../components/ApprovalFields.jsx';
 import DrugAutocomplete from '../components/DrugAutocomplete.jsx';
 import MedicineReference from '../components/MedicineReference.jsx';
+import MedicineDatasetSearch from '../components/MedicineDatasetSearch.jsx';
 import { checkDraft, makeDraft } from '../reviewDraft.js';
 
 const FLAG_LABELS = {
@@ -86,7 +87,7 @@ function PrescriptionCrop({ src, status, name, onError, original = false }) {
   );
 }
 
-export default function ReviewTriagePage({ review, countVerified, onApprove, onReject, loadReference }) {
+export default function ReviewTriagePage({ review, countVerified, onApprove, onReject, loadReference, searchDataset }) {
   const [index, setIndex] = useState(0);
   const [catalogueDrafts, setCatalogueDrafts] = useState({});
   const [drafts, setDrafts] = useState(() => Object.fromEntries(review.medicines.map((row) => [row.row_number, makeDraft(row, needsBlindEntry(review, row))])));
@@ -284,10 +285,10 @@ export default function ReviewTriagePage({ review, countVerified, onApprove, onR
               draft={catalogueDrafts[row.row_number]} onDraftChange={changeCatalogue} />
             {onApprove && !active.blocked && <ApprovalFields draft={drafts[row.row_number]} check={active}
               blind={blind} onChange={(value) => setDrafts((previous) => ({ ...previous, [row.row_number]: value }))} />}
-            {loadReference && (selectedId
-              ? <MedicineReference key={selectedId} catalogId={selectedId} loadReference={loadReference}
-                  showDosing={!blind || active.complete} />
-              : <p className="field-feedback">Select the exact catalogue medicine to open its reference.</p>)}
+            {loadReference && selectedId && <MedicineReference key={selectedId} catalogId={selectedId}
+              loadReference={loadReference} showDosing={!blind || active.blocked || active.complete} />}
+            {searchDataset && !selectedId && <MedicineDatasetSearch
+              writtenName={row.brand || row.name} searchDataset={searchDataset} />}
           </div>
         </article>
       </div>}

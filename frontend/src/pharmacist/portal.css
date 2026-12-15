@@ -247,6 +247,9 @@
 .pharmacist-portal .medicine-reference dd { margin: 2px 0 0; }
 .pharmacist-portal .medicine-reference ul { padding-inline-start: 20px; }
 .pharmacist-portal .medicine-reference a { color: inherit; text-decoration: underline; overflow-wrap: anywhere; }
+.pharmacist-portal .medicine-reference summary { cursor: pointer; font-weight: 650; }
+.pharmacist-portal .medicine-reference form { display: grid; gap: 8px; }
+.pharmacist-portal .medicine-reference form button { justify-self: start; }
 
 @media (min-width: 680px) {
   .pharmacist-portal .portal-header-inner { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); padding: 10px 24px; }

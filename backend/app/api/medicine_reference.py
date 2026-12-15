@@ -1,6 +1,8 @@
+import csv
 import json
 import logging
 import os
+import re
 from functools import lru_cache
 from typing import Literal
 
@@ -17,6 +19,7 @@ from .auth import reviewer
 
 router = APIRouter(dependencies=[Depends(reviewer)])
 logger = logging.getLogger(__name__)
+INDIA_DATASET = CATALOG_PATH.parents[2] / "data/raw/A_Z_medicines_dataset_of_India.csv"
 
 
 class MedicineSummary(BaseModel):
@@ -33,7 +36,55 @@ class MedicineReference(BaseModel):
     sources: dict[str, str]
     label_dosing: str | None = None
     note: str | None = None
+    source_summary: MedicineSummary | None = None
     summary: MedicineSummary | None = None
+
+
+class DatasetSearch(BaseModel):
+    name: str = Field(min_length=3, max_length=100)
+
+
+class DatasetMedicine(BaseModel):
+    name: str
+    manufacturer: str
+    composition: list[str]
+    pack_size: str
+
+
+def search_name(value: str) -> str:
+    return " ".join(re.findall(r"[a-z0-9]+", value.casefold()))
+
+
+@lru_cache(maxsize=64)
+def dataset_matches(query: str) -> tuple[DatasetMedicine, ...]:
+    found = []
+    with INDIA_DATASET.open(encoding="utf-8-sig", newline="") as source:
+        for row in csv.DictReader(source):
+            if row.get("Is_discontinued", "").lower() != "false":
+                continue
+            name = search_name(row["name"])
+            if name != query and not name.startswith(query + " "):
+                continue
+            found.append(DatasetMedicine(
+                name=row["name"],
+                manufacturer=row["manufacturer_name"],
+                composition=[item.strip() for item in (row["short_composition1"], row["short_composition2"]) if item and item.strip()],
+                pack_size=row["pack_size_label"],
+            ))
+            if len(found) == 8:
+                break
+    return tuple(found)
+
+
+@router.post("/api/pharmacist/catalogue/search", response_model=list[DatasetMedicine])
+def search_dataset(request: DatasetSearch):
+    query = search_name(request.name)
+    if len(query) < 3:
+        raise HTTPException(422, "Enter at least three letters or digits from the product name")
+    try:
+        return dataset_matches(query)
+    except (OSError, csv.Error) as error:
+        raise HTTPException(503, "The India medicines dataset is unavailable") from error
 
 
 @lru_cache(maxsize=1)
@@ -57,7 +108,7 @@ def summarize(ingredient: str, product: str | None, urls: list[str]) -> Medicine
         "Do not infer uses or effects of a combination from individual ingredients. "
         "Return only a JSON object with the string fields uses, precautions, and side_effects. "
         "Use null for unsupported fields, and return null if the pages cannot be read or lack a "
-        "relevant indication. Keep each field under three short sentences. Never include regimens, "
+        "relevant indication. Limit each field to two short sentences under 300 characters. Never include regimens, "
         "dose amounts, administration directions, treatment durations, or patient-specific advice."
     )
     try:
@@ -77,7 +128,11 @@ def summarize(ingredient: str, product: str | None, urls: list[str]) -> Medicine
         } if context else set()
         if not set(urls).issubset(retrieved):
             return None
-        return MedicineSummary.model_validate_json(response.text) if response.text else None
+        if not response.text:
+            return None
+        raw = response.text.strip()
+        fenced_json = re.fullmatch(r"```(?:json)?\s+(.*?)\s*```", raw, flags=re.DOTALL)
+        return MedicineSummary.model_validate_json(fenced_json.group(1) if fenced_json else raw)
     except (errors.APIError, httpx.RequestError, SDKRequestError, ValidationError) as error:
         logger.info("Gemini medicine reference unavailable (%s)", type(error).__name__)
         return None

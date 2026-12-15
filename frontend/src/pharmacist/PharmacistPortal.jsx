@@ -10,14 +10,15 @@ import { claimCredentials } from './claimCredentials.js';
 import './portal.css';
 
 export default function PharmacistPortal({ claimPrescription = claimDemo, isDemo = claimPrescription === claimDemo,
-  approvePrescription, getMedicineReference, downloadCard, downloadStickers, signingPublicKey }) {
+  approvePrescription, getMedicineReference, searchMedicineDataset, downloadCard, downloadStickers, signingPublicKey }) {
   const [session, setSession] = useState(null);
   const { review, count, signed, rejected } = session ?? {};
   const main = useRef(null);
   const startedClaim = useRef(false);
   const handoff = claimCredentials(new URLSearchParams(window.location.search).get('rx_id'),
     new URLSearchParams(window.location.search).get('claim_token'));
-  const step = review ? (signed ? 'signed' : count ? 'review' : 'count') : 'claim';
+  const flagged = review && ['flagged_conflict', 'flagged_out_of_scope', 'needs_manual_review'].includes(review.upload_status);
+  const step = review ? (signed ? 'signed' : rejected ? 'rejected' : count || flagged || !review.medicines.length ? 'review' : 'count') : 'claim';
 
   useEffect(() => {
     if (review) startedClaim.current = true;
@@ -105,6 +106,8 @@ export default function PharmacistPortal({ claimPrescription = claimDemo, isDemo
         {step === 'review' && <ReviewTriagePage review={review} countVerified={Boolean(count)}
           onApprove={approvePrescription ? signReview : null}
           onReject={approvePrescription ? rejectReview : null}
+          searchDataset={searchMedicineDataset && ((name, { signal }) =>
+            searchMedicineDataset(name, { signal, reviewerKey: session.reviewerKey }))}
           loadReference={getMedicineReference && ((catalogId, { signal }) =>
             getMedicineReference(catalogId, { signal, reviewerKey: session.reviewerKey }))} />}
         {step === 'rejected' && <section className="review-layout" aria-labelledby="rejected-title">

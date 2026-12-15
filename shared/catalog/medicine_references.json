@@ -1,7 +1,11 @@
 {
   "drug_01": {
     "scope": "ingredient",
-    "sources": {"NLM · Acetaminophen (paracetamol)": "https://medlineplus.gov/druginfo/meds/a681004.html"}
+    "sources": {"NLM · Acetaminophen (paracetamol)": "https://medlineplus.gov/druginfo/meds/a681004.html"},
+    "source_summary": {
+      "uses": "Paracetamol relieves mild to moderate pain and reduces fever.",
+      "precautions": "Check for duplicate paracetamol in other products. Overdose can cause severe liver injury."
+    }
   },
   "drug_02": {
     "scope": "product",
@@ -38,6 +42,10 @@
   "drug_09": {
     "scope": "product",
     "sources": {"Alkem · Pan-D prescribing information": "https://www.alkemlabs.com/pdf/adverse/PAN%20D.pdf"},
+    "source_summary": {
+      "uses": "The manufacturer's indication is gastroesophageal reflux disease (GERD).",
+      "precautions": "Review domperidone interactions and the contraindications for prolactinoma, gastrointestinal bleeding, obstruction or perforation."
+    },
     "label_dosing": "For GERD, section 4.2 of the label lists a single capsule daily, preferably before a meal. Verify the enteric coated pantoprazole and sustained release domperidone formulation and review the contraindications and interactions."
   },
   "drug_10": {

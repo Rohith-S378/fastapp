@@ -41,7 +41,7 @@ export default function MedicineReference({ catalogId, loadReference, showDosing
     );
   }
 
-  const summary = reference.summary;
+  const summary = reference.summary ?? reference.source_summary;
   return (
     <section className="medicine-reference" aria-label="Medicine reference" aria-live="polite">
       <h3>Medicine reference</h3>
@@ -52,7 +52,9 @@ export default function MedicineReference({ catalogId, loadReference, showDosing
         {summary.precautions && <div><dt>Precautions and interactions</dt><dd>{summary.precautions}</dd></div>}
         {summary.side_effects && <div><dt>Side effects</dt><dd>{summary.side_effects}</dd></div>}
       </dl>}
-      {summary && <p className="field-feedback">Gemini summary. Check the source for full details.</p>}
+      {summary && <p className="field-feedback">
+        {reference.summary ? 'Gemini summary.' : 'Source summary.'} Check the source for full details.
+      </p>}
       {!summary && !reference.note && <p>Summary unavailable. Open the reference source for uses and safety information.</p>}
       <dl>
         <div>

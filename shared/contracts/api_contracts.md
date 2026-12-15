@@ -149,6 +149,10 @@ Send the pharmacist bearer key. The response contains the catalogue ID, source l
 
 The request uses only the catalogue ID. The lookup sends no prescription fields, images or reviewer credentials to Gemini. The reference does not enter the approval payload or signed plan. Numeric dosing is shown only from the curated label for the exact product. Ingredient references and uncertain formulations provide sources for independent review.
 
+## `POST /api/pharmacist/catalogue/search`
+
+Send the pharmacist bearer key and a JSON body with a `name` field. This local search returns up to eight name prefix matches from the India medicines CSV, with the recorded composition, manufacturer and pack size. Results are for manual identification and do not become approval catalogue entries.
+
 ## `POST /api/pharmacist/approve`
 
 Send the assigned reviewer's bearer key with the JSON body below. Confirm each original row once and submit its claim `row_number`. The order of the submitted rows can differ from the claim. Times use Asia/Kolkata. If the prescription uses a frequency abbreviation without a numeric dose pattern, each slot needs an explicit pill quantity.
