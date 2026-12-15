@@ -7,6 +7,11 @@ from pydantic import ValidationError
 
 from ..schemas.prescription import GeminiRxExtraction
 
+try:
+    from httpx2 import RequestError as SDKRequestError
+except ImportError:
+    SDKRequestError = httpx.RequestError
+
 
 class ExtractionUnavailable(Exception):
     pass
@@ -60,5 +65,5 @@ def extract_prescription(image_data: bytes) -> GeminiRxExtraction:
                 ),
             )
         return GeminiRxExtraction.model_validate_json(response.text)
-    except (errors.APIError, httpx.RequestError, ValidationError) as error:
+    except (errors.APIError, httpx.RequestError, SDKRequestError, ValidationError) as error:
         raise ExtractionFailed("Prescription extraction failed") from error

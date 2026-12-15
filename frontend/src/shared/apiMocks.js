@@ -15,6 +15,7 @@ const cleanRows = [
 ];
 const demoStatusKey = 'maatra-mock-approved';
 let memoryApproval = false;
+const rejected = new Set();
 function isApproved() {
   try { return localStorage.getItem(demoStatusKey) === 'true'; }
   catch { return memoryApproval; }
@@ -22,6 +23,15 @@ function isApproved() {
 function setApproved(value) {
   memoryApproval = value;
   try { localStorage.setItem(demoStatusKey, String(value)); } catch { /* The current tab still works. */ }
+}
+function isRejected(rxId) {
+  try { return localStorage.getItem(`maatra-mock-rejected-${rxId}`) === 'true'; }
+  catch { return rejected.has(rxId); }
+}
+function setRejected(rxId, value) {
+  if (value) rejected.add(rxId);
+  else rejected.delete(rxId);
+  try { localStorage.setItem(`maatra-mock-rejected-${rxId}`, String(value)); } catch { /* Keep in-memory status. */ }
 }
 
 export const mockSigningPublicKey = approved.public_key;
@@ -41,21 +51,30 @@ export const mockApi = {
     if (!isConflict && file?.name !== 'rx_clean_pass.jpg') throw new ApiError(422, 'Choose one of the two demo prescription images');
     if (!isConflict) setApproved(false);
     const rx_id = isConflict ? conflict.upload_id : cleanId;
+    setRejected(rx_id, false);
     return { rx_id, upload_id: rx_id, claim_token: token, status: isConflict ? conflict.status : 'success',
       extracted_medicines: [], safety_warnings: isConflict ? conflict.safety_warnings : [], requires_pharmacist_review: true };
   },
   async getPrescriptionStatus(rxId) {
     if (![cleanId, conflict.upload_id].includes(rxId)) throw new ApiError(404, 'Unknown demo prescription');
+    if (isRejected(rxId)) return { status: 'rejected' };
     return rxId === cleanId && isApproved() ? { status: 'approved', ...mockApprovedPlan } : { status: 'pending_review' };
   },
   async claimPrescription(credentials) {
     if (credentials.claim_token !== token) throw new ApiError(404, 'Unknown demo claim');
+    if (isRejected(credentials.rx_id)) throw new ApiError(409, 'The demo prescription was rejected');
     if (credentials.rx_id === conflict.upload_id) return claimDemo(credentials);
     if (credentials.rx_id !== cleanId) throw new ApiError(404, 'Unknown demo claim');
     return { rx_id: cleanId, medicines: cleanRows.map((row) => ({ ...row, triage_flags: [], requires_blind_entry: true })) };
   },
-  async approvePrescription({ rx_id, claim_token, medicine_count, medicines }) {
+  async approvePrescription({ rx_id, claim_token, medicine_count, medicines, action = 'approved' }) {
     if (claim_token !== token || ![cleanId, conflict.upload_id].includes(rx_id)) throw new ApiError(404, 'Unknown demo claim');
+    if (isRejected(rx_id)) throw new ApiError(409, 'The demo prescription was rejected');
+    if (action === 'rejected') {
+      if (rx_id === cleanId && isApproved()) throw new ApiError(409, 'The demo prescription has already been approved');
+      setRejected(rx_id, true);
+      return { status: 'rejected' };
+    }
     if (rx_id === conflict.upload_id) throw new ApiError(422, 'The conflict example cannot be approved');
     if (medicine_count !== 2 || medicines?.length !== 2 || medicines.some((row) => !row.confirmed)) {
       throw new ApiError(422, 'Confirm both demo medicine rows before approval');

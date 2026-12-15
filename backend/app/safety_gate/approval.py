@@ -86,6 +86,8 @@ def approved_slots(row: ApprovalRow, source: MedicineExtraction, identity: dict,
 
 
 def prepare_approval(request: PharmacistApprovalRequest, review: dict) -> tuple[dict, dict]:
+    if set(review.get("review_flags", ())) - ADVISORY:
+        raise ApprovalError("This prescription requires manual review before it can be signed")
     source_rows = review.get("medicines", [])
     if not source_rows or request.medicine_count != len(source_rows) or len(request.medicines) != len(source_rows):
         raise ApprovalError("The medicine count must match the prescription")

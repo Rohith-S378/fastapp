@@ -44,7 +44,7 @@
       "required": ["upload_id", "status", "extracted_medicines", "safety_warnings", "requires_pharmacist_review"],
       "properties": {
         "upload_id": { "type": "string" },
-        "status": { "type": "string", "enum": ["success", "flagged_conflict", "rejected_out_of_scope"] },
+        "status": { "type": "string", "enum": ["success", "flagged_conflict", "flagged_out_of_scope", "needs_manual_review"] },
         "extracted_medicines": { "type": "array", "items": { "$ref": "#/definitions/MedicineEntry" } },
         "safety_warnings": { "type": "array", "items": { "type": "string" } },
         "requires_pharmacist_review": { "type": "boolean" }

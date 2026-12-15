@@ -55,8 +55,10 @@ async function patientScreen(name) {
 async function openClaim(name, count) {
   await pharmacy.goto(`${origin}/pharmacist`);
   await pharmacy.getByRole('button', { name, exact: true }).click();
-  await pharmacy.getByLabel('Total medicines counted').fill(String(count));
-  await pharmacy.getByRole('button', { name: 'Verify count' }).click();
+  if (count) {
+    await pharmacy.getByLabel('Total medicines counted').fill(String(count));
+    await pharmacy.getByRole('button', { name: 'Verify count' }).click();
+  }
 }
 
 async function enterRow({ frequency, food, quantity }) {
@@ -125,10 +127,12 @@ try {
   await patientScreen('Waiting for next dose');
   elapsed('Approval and signed handoff');
 
-  await openClaim('Open demo prescription', 3);
+  await openClaim('Open demo prescription');
   await pharmacy.getByText('CONFLICT_DETECTED', { exact: true }).waitFor();
   assert.equal(await approve.isDisabled(), true);
   await snapshot(pharmacy, '03-conflict-blocked');
+  await pharmacy.getByRole('button', { name: 'Reject prescription' }).click();
+  await pharmacy.getByRole('heading', { name: 'Prescription rejected' }).waitFor();
   elapsed('Conflict refusal');
 
   await clock.getByRole('button', { name: '+1 hour' }).click();

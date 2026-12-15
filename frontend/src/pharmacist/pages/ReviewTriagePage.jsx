@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, FileText, Maximize2, ShieldAlert, TriangleAlert, X } from 'lucide-react';
 import ApprovalFields from '../components/ApprovalFields.jsx';
 import DrugAutocomplete from '../components/DrugAutocomplete.jsx';
@@ -17,6 +17,17 @@ const FLAG_LABELS = {
   SECONDARY_CONFLICT_DETECTED: 'Secondary check found contradictory directions',
   SECONDARY_OUT_OF_SCOPE_ESCALATE: 'Secondary check flagged an unsupported instruction',
   SECONDARY_TRIAGE_UNAVAILABLE: 'Secondary check unavailable',
+  EXTRACTION_FAILED: 'The prescription could not be read automatically',
+  PRESCRIPTION_NOT_RECOGNIZED: 'The image could not be identified as a prescription',
+  NO_MEDICINE_ROWS: 'No medicine rows could be read',
+};
+
+const ADAPTION_REASONS = {
+  FIXED_DAILY: 'Fixed daily directions',
+  CONTRADICTORY_DIRECTIONS: 'Contradictory directions',
+  UNSUPPORTED_FORM: 'Unsupported dosage form',
+  UNSUPPORTED_SCHEDULE: 'Unsupported schedule',
+  UNREADABLE_DIRECTIONS: 'Unreadable directions',
 };
 
 const APPROVAL_ERRORS = {
@@ -46,8 +57,9 @@ function jpegSource(crop) {
     ? `data:image/jpeg;base64,${crop}` : null;
 }
 
-function PrescriptionCrop({ src, status, name, onError }) {
+function PrescriptionCrop({ src, status, name, onError, original = false }) {
   const dialog = useRef(null);
+  const titleId = useId();
   if (status !== 'ready') return (
     <p className={`missing-crop${status === 'unavailable' ? ' evidence-unavailable' : ''}`} role="status">
       <FileText size={18} aria-hidden="true" />
@@ -55,16 +67,16 @@ function PrescriptionCrop({ src, status, name, onError }) {
     </p>
   );
 
-  const alt = `Prescription crop for ${name}`;
+  const alt = original ? 'Original uploaded prescription' : `Prescription crop for ${name}`;
   return (
     <>
       <button className="crop-button" type="button" onClick={() => dialog.current.showModal()} aria-haspopup="dialog">
         <img className="medicine-crop" src={src} alt={alt} onError={onError} />
-        <span><Maximize2 size={15} aria-hidden="true" /> Enlarge crop</span>
+        <span><Maximize2 size={15} aria-hidden="true" /> {original ? 'Enlarge original' : 'Enlarge crop'}</span>
       </button>
-      <dialog className="crop-dialog" ref={dialog} aria-labelledby="crop-title">
+      <dialog className="crop-dialog" ref={dialog} aria-labelledby={titleId}>
         <header className="crop-dialog-heading">
-          <h2 id="crop-title">Original prescription crop</h2>
+          <h2 id={titleId}>{alt}</h2>
           <form method="dialog"><button className="text-button" type="submit" aria-label="Close crop"><X size={20} aria-hidden="true" /></button></form>
         </header>
         <img className="medicine-crop" src={src} alt={alt} loading="lazy" onError={onError} />
@@ -73,21 +85,24 @@ function PrescriptionCrop({ src, status, name, onError }) {
   );
 }
 
-export default function ReviewTriagePage({ review, onApprove }) {
+export default function ReviewTriagePage({ review, countVerified, onApprove, onReject }) {
   const [index, setIndex] = useState(0);
   const [catalogueDrafts, setCatalogueDrafts] = useState({});
   const [drafts, setDrafts] = useState(() => Object.fromEntries(review.medicines.map((row) => [row.row_number, makeDraft(row, needsBlindEntry(review, row))])));
   const [evidence, setEvidence] = useState({});
   const [error, setError] = useState('');
-  const [pending, setPending] = useState(false);
+  const [pending, setPending] = useState('');
   const heading = useRef(null);
   const errorAlert = useRef(null);
   const crops = useMemo(() => new Map(review.medicines.map((row) => [row.row_number, jpegSource(row.crop_base64)])), [review.medicines]);
   const rows = review.medicines.toSorted((left, right) => priority(right) - priority(left));
   const flagged = rows.filter((row) => row.triage_flags.length > 0).length;
   const row = rows[index];
-  const name = row.brand || row.name || `Medicine line ${row.row_number}`;
-  const blind = needsBlindEntry(review, row);
+  const name = row?.brand || row?.name || `Medicine line ${row?.row_number}`;
+  const blind = row && needsBlindEntry(review, row);
+  const adaption = row?.adaption_triage;
+  const reviewFlags = review.review_flags ?? [];
+  const original = jpegSource(review.review_image_base64);
   const checks = rows.map((item) => {
     const status = crops.get(item.row_number) ? (evidence[item.row_number] ?? 'loading') : 'unavailable';
     const blocked = item.triage_flags.some(isBlockingFlag) || status === 'unavailable';
@@ -97,7 +112,8 @@ export default function ReviewTriagePage({ review, onApprove }) {
   const active = checks[index];
   const blocked = checks.filter((check) => check.blocked).length;
   const completed = checks.filter((check) => check.complete).length;
-  const canApprove = completed === rows.length && !pending;
+  const canApprove = countVerified && rows.length > 0 && completed === rows.length &&
+    !reviewFlags.some(isBlockingFlag) && !pending;
 
   const markUnavailable = useCallback((rowNumber) => {
     setEvidence((previous) => ({ ...previous, [rowNumber]: 'unavailable' }));
@@ -132,7 +148,7 @@ export default function ReviewTriagePage({ review, onApprove }) {
   async function approve() {
     if (!canApprove) return;
     setError('');
-    setPending(true);
+    setPending('approve');
     try {
       await onApprove(checks.map((check) => check.payload));
     } catch (failure) {
@@ -146,7 +162,19 @@ export default function ReviewTriagePage({ review, onApprove }) {
         setError(message ?? 'Approval could not be confirmed. Your entries are still here.');
       }
     } finally {
-      setPending(false);
+      setPending('');
+    }
+  }
+
+  async function reject() {
+    setError('');
+    setPending('reject');
+    try {
+      await onReject();
+    } catch {
+      setError('Rejection could not be confirmed. Your entries are still here.');
+    } finally {
+      setPending('');
     }
   }
 
@@ -155,14 +183,16 @@ export default function ReviewTriagePage({ review, onApprove }) {
       <header className="page-heading review-heading">
         <div>
           <p className="prescription-id">{review.rx_id}</p>
-          <h1 id="review-title" ref={heading} tabIndex={-1}>Medicine {index + 1} of {rows.length}</h1>
+          <h1 id="review-title" ref={heading} tabIndex={-1}>
+            {row ? `Medicine ${index + 1} of ${rows.length}` : 'Manual prescription review'}
+          </h1>
         </div>
         <div className="review-counts">
-          <span className="count-verified"><Check size={16} aria-hidden="true" /> Count verified</span>
+          {countVerified && <span className="count-verified"><Check size={16} aria-hidden="true" /> Count verified</span>}
           {flagged > 0 && <span className="count-flagged"><TriangleAlert size={16} aria-hidden="true" /> {flagged} flagged</span>}
         </div>
       </header>
-      <div className="review-toolbar">
+      {row && <div className="review-toolbar">
         <section className="verification-summary" aria-labelledby="verification-title">
           <h2 id="verification-title">Local review progress</h2>
           <dl aria-live="polite">
@@ -175,16 +205,25 @@ export default function ReviewTriagePage({ review, onApprove }) {
         </section>
         {rows.length > 1 && (
           <nav className="medicine-navigation" aria-label="Medicine navigation">
-            <button className="secondary-button" type="button" disabled={pending || index === 0} onClick={() => setIndex(index - 1)}>
+            <button className="secondary-button" type="button" disabled={!!pending || index === 0} onClick={() => setIndex(index - 1)}>
               <ArrowLeft size={16} aria-hidden="true" /> Previous
             </button>
-            <button className="secondary-button" type="button" disabled={pending || index === rows.length - 1} onClick={() => setIndex(index + 1)}>
+            <button className="secondary-button" type="button" disabled={!!pending || index === rows.length - 1} onClick={() => setIndex(index + 1)}>
               Next <ArrowRight size={16} aria-hidden="true" />
             </button>
           </nav>
         )}
-      </div>
-      {blocked > 0 && (
+      </div>}
+      {reviewFlags.length > 0 && (
+        <ul className="flags" aria-label="Prescription flags">
+          {reviewFlags.map((flag) => <li key={flag} className="flag-block">{FLAG_LABELS[flag] ?? flag}</li>)}
+        </ul>
+      )}
+      {original && <div className="evidence-crop">
+        <h2>Original uploaded prescription</h2>
+        <PrescriptionCrop src={original} status="ready" original />
+      </div>}
+      {(blocked > 0 || !row || reviewFlags.some(isBlockingFlag)) && (
         <p className="review-blocker" role="alert">
           <ShieldAlert size={19} aria-hidden="true" />
           <span><strong>Approval blocked.</strong> Review the flagged or unavailable evidence. Unresolved conflicts or unsupported medicines require clarification from the pharmacist or prescriber.</span>
@@ -193,7 +232,7 @@ export default function ReviewTriagePage({ review, onApprove }) {
       {error && <p className="review-blocker" ref={errorAlert} tabIndex={-1} role="alert">
         <TriangleAlert size={19} aria-hidden="true" /> {error}
       </p>}
-      <div className="review-workspace" inert={pending}>
+      {row && <div className="review-workspace" inert={Boolean(pending)}>
         <nav className="medicine-queue" aria-label="Medicine queue">
           <h2>Medicine queue</h2>
           <ol>
@@ -227,6 +266,9 @@ export default function ReviewTriagePage({ review, onApprove }) {
                 ))}
               </ul>
             )}
+            {adaption?.status === 'classified' && (
+              <p className="field-feedback">Adaption reported {adaption.reason ? ADAPTION_REASONS[adaption.reason] : adaption.label}.</p>
+            )}
             {blind && (!onApprove || active.blocked) && (
               <p className="blind-entry"><ShieldAlert size={17} aria-hidden="true" /> Independent entry required</p>
             )}
@@ -235,11 +277,14 @@ export default function ReviewTriagePage({ review, onApprove }) {
               blind={blind} onChange={(value) => setDrafts((previous) => ({ ...previous, [row.row_number]: value }))} />}
           </div>
         </article>
-      </div>
-      {onApprove && <div className="approval-footer" aria-busy={pending}>
+      </div>}
+      {onApprove && <div className="approval-footer" aria-busy={Boolean(pending)}>
         <button className="primary-button" type="button" onClick={approve} disabled={!canApprove}>
-          {pending ? 'Signing…' : 'Approve and sign'}
+          {pending === 'approve' ? 'Signing…' : 'Approve and sign'}
         </button>
+        {onReject && <button className="secondary-button" type="button" onClick={reject} disabled={!!pending}>
+          {pending === 'reject' ? 'Rejecting…' : 'Reject prescription'}
+        </button>}
       </div>}
     </section>
   );

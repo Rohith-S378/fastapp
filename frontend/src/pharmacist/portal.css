@@ -292,7 +292,7 @@
 .pharmacist-portal .approval-anchor legend, .pharmacist-portal .approval-slots legend { font-weight: 650; }
 .pharmacist-portal .review-check { display: flex; align-items: center; gap: 8px; min-height: 44px; }
 .pharmacist-portal .review-check input { width: 18px; min-height: 18px; flex: none; accent-color: var(--action); }
-.pharmacist-portal .approval-footer { display: flex; justify-content: end; margin-top: 12px; }
+.pharmacist-portal .approval-footer { display: flex; flex-wrap: wrap; justify-content: end; gap: 10px; margin-top: 12px; }
 .pharmacist-portal .signed-panel { display: grid; grid-template-columns: 1fr 1.5fr; gap: 26px; }
 .pharmacist-portal .signed-status { display: inline-flex; align-items: center; gap: 6px; margin-top: 9px; padding: 5px 8px; border-radius: 6px; font-size: .8125rem; font-weight: 650; }
 .pharmacist-portal .return-qr { display: block; margin-block: 12px; }

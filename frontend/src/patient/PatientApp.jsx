@@ -45,7 +45,7 @@ export default function PatientApp() {
   const choosing = !language || selectingLanguage;
   const planStatus = routine?.plan.status;
   const revoked = planStatus === 'stopped' || planStatus === 'rejected';
-  const condition = result?.status === 'rejected_out_of_scope' ? 'rejected' : result ? null :
+  const condition = ['rejected', 'rejected_out_of_scope'].includes(result?.status) ? 'rejected' : result ? null :
     status === 'tampered' ? 'tampered' : revoked ? planStatus : null;
   const barrier = condition && !dismissed ? barriers[condition] : null;
   const activeRoutine = routine && !revoked && !result;
@@ -128,7 +128,7 @@ export default function PatientApp() {
   async function receiveStatus(next) {
     setDismissed(false);
     if (next.status === 'rejected') {
-      setResult({ status: 'rejected_out_of_scope' });
+      setResult({ status: 'rejected' });
       return;
     }
     player.stop();
