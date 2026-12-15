@@ -12,6 +12,9 @@ const FLAG_LABELS = {
   UNVERIFIED_DURATION: 'Duration needs verification',
   UNVERIFIED_CATALOG_ENTRY: 'Catalogue match needs verification',
   MISSING_MEDICINE_CROP: 'Prescription crop unavailable',
+  SECONDARY_CONFLICT_DETECTED: 'Secondary check found contradictory directions',
+  SECONDARY_OUT_OF_SCOPE_ESCALATE: 'Secondary check flagged an unsupported instruction',
+  SECONDARY_TRIAGE_UNAVAILABLE: 'Secondary check unavailable',
 };
 
 function priority(row) {
@@ -29,7 +32,7 @@ function PrescriptionCrop({ crop, name }) {
 }
 
 export default function ReviewTriagePage({ review }) {
-  const rows = review.medicines.map((row, index) => ({ ...row, sourceNumber: index + 1 }));
+  const rows = review.medicines.map((row, index) => ({ ...row, sourceNumber: row.row_number ?? index + 1 }));
   const sorted = rows.toSorted((left, right) => priority(right) - priority(left));
   const flagged = rows.filter((row) => row.triage_flags.length > 0).length;
 
