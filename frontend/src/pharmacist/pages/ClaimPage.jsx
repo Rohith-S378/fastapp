@@ -1,11 +1,12 @@
 import React, { useCallback, useRef, useState } from 'react';
-import { ArrowRight, Camera, FlaskConical, QrCode, X } from 'lucide-react';
+import { ArrowRight, FlaskConical, QrCode, X } from 'lucide-react';
 import ClaimScanner from '../components/ClaimScanner.jsx';
 import { claimCredentials, parseClaimQr } from '../claimCredentials.js';
 
-export default function ClaimPage({ onClaim, demoCredentials }) {
+export default function ClaimPage({ onClaim, demoCredentials, cleanDemoCredentials, requireAccessKey }) {
   const [rxId, setRxId] = useState('');
   const [token, setToken] = useState('');
+  const [reviewerKey, setReviewerKey] = useState('');
   const [scanning, setScanning] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
@@ -23,7 +24,7 @@ export default function ClaimPage({ onClaim, demoCredentials }) {
     }
     setRxId(credentials.rx_id);
     setToken(credentials.claim_token);
-    setNotice('Claim details scanned. Select Open review to continue.');
+    setNotice('Claim details scanned. Select Continue to verify the count.');
     submitButton.current?.focus();
   }, []);
 
@@ -37,9 +38,9 @@ export default function ClaimPage({ onClaim, demoCredentials }) {
     setScanning(false);
     setPending(true);
     try {
-      await onClaim(credentials);
-    } catch {
-      setError('Could not open the prescription. Check the claim details and try again.');
+      await onClaim(credentials, reviewerKey.trim());
+    } catch (failure) {
+      setError(failure.status ? failure.message : 'Could not open the prescription. Check the claim details and try again.');
     } finally {
       setPending(false);
     }
@@ -48,20 +49,18 @@ export default function ClaimPage({ onClaim, demoCredentials }) {
   return (
     <section className="claim-layout" aria-labelledby="claim-title">
       <header className="page-heading claim-heading">
-        <div>
-          <h1 id="claim-title" tabIndex={-1}>Claim a prescription</h1>
-          <p>Use the claim details from the patient’s MAATRA screen.</p>
-        </div>
-        {demoCredentials && (
-          <button className="secondary-button" type="button" disabled={pending} onClick={() => submit(demoCredentials)}>
-            <FlaskConical aria-hidden="true" size={16} /> Open demo prescription
-          </button>
-        )}
+        <h1 id="claim-title" tabIndex={-1}>Claim prescription</h1>
+        <p>Scan the patient’s claim QR or enter the prescription ID and claim token.</p>
       </header>
       <div className="claim-panel">
-        <section className="scanner-section" aria-labelledby="scan-title">
-          <h2 id="scan-title">Scan a QR code</h2>
-          <div className="scanner-stage" id="claim-camera">
+        <div className="scanner-section">
+          <button className="primary-button scan-button" type="button" aria-expanded={scanning}
+            aria-controls="claim-camera" disabled={pending}
+            onClick={() => { setScanning(!scanning); setError(''); setNotice(''); }}>
+            {scanning ? <X size={18} aria-hidden="true" /> : <QrCode size={18} aria-hidden="true" />}
+            {scanning ? 'Close camera' : 'Scan claim QR'}
+          </button>
+          <div className={`scanner-stage${scanning ? ' is-active' : ''}`} id="claim-camera">
             {scanning ? <ClaimScanner onScan={receiveScan} /> : (
               <div className="scanner-idle" aria-hidden="true">
                 <span className="scan-target"><QrCode size={49} strokeWidth={1.35} /></span>
@@ -69,28 +68,37 @@ export default function ClaimPage({ onClaim, demoCredentials }) {
               </div>
             )}
           </div>
-          <button className="secondary-button scan-button" type="button" aria-expanded={scanning}
-            aria-controls="claim-camera" disabled={pending}
-            onClick={() => { setScanning(!scanning); setError(''); setNotice(''); }}>
-            {scanning ? <X size={17} aria-hidden="true" /> : <Camera size={17} aria-hidden="true" />}
-            {scanning ? 'Close camera' : 'Scan claim QR code'}
-          </button>
-        </section>
+        </div>
         <form className="claim-form" aria-busy={pending} onSubmit={(event) => { event.preventDefault(); submit(claimCredentials(rxId, token)); }}>
-          <h2>Enter claim details</h2>
+          <h2>Or enter manually</h2>
           <label className="field-label" htmlFor="rx-id">Prescription ID</label>
           <input id="rx-id" value={rxId} onChange={(event) => setRxId(event.target.value)} maxLength={128}
             placeholder="Enter prescription ID" autoComplete="off" autoCapitalize="none" spellCheck={false} required disabled={pending} />
           <label className="field-label" htmlFor="claim-token">Claim token</label>
           <input id="claim-token" type="password" value={token} onChange={(event) => setToken(event.target.value)}
-            placeholder="Enter claim token" maxLength={128} autoComplete="off" required disabled={pending} />
+            placeholder="Enter claim token" maxLength={128} autoComplete="off" autoCapitalize="none" spellCheck={false}
+            required disabled={pending} />
+          {requireAccessKey && <>
+            <label className="field-label" htmlFor="reviewer-key">Pharmacist access key</label>
+            <input id="reviewer-key" type="password" value={reviewerKey} onChange={(event) => setReviewerKey(event.target.value)}
+              autoComplete="off" required disabled={pending} />
+          </>}
           {error && <p className="inline-error" role="alert">{error}</p>}
           {notice && <p className="inline-notice" role="status">{notice}</p>}
-          <button className="primary-button" ref={submitButton} type="submit" disabled={pending}>
-            {pending ? 'Opening review…' : 'Open review'} <ArrowRight size={18} aria-hidden="true" />
+          <button className="secondary-button" ref={submitButton} type="submit" disabled={pending}>
+            {pending ? 'Claiming…' : 'Continue'} <ArrowRight size={17} aria-hidden="true" />
           </button>
         </form>
       </div>
+      {demoCredentials && (
+        <footer className="claim-footer">
+          <button className="text-button" type="button" disabled={pending} onClick={() => submit(demoCredentials)}>
+            <FlaskConical aria-hidden="true" size={16} /> Open demo prescription
+          </button>
+          {cleanDemoCredentials && <button className="text-button" type="button" disabled={pending}
+            onClick={() => submit(cleanDemoCredentials)}>Open clean demo</button>}
+        </footer>
+      )}
     </section>
   );
 }

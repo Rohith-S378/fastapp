@@ -1,31 +1,30 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ChevronRight, FlaskConical, Globe2 } from 'lucide-react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { ArrowLeft, FlaskConical, Globe2, Volume2 } from 'lucide-react';
 import { useLocation } from 'react-router';
-import pictograms from '../../../shared/catalog/identity_and_pictograms.json';
-import { api, mockApprovedPlan, mockSigningPublicKey, useMocks } from '../shared/api.js';
-import { demoClock, isDemoClockEnabled } from '../shared/demoClock.js';
-import { verifyPlan } from '../shared/verifyPlan.js';
+import { api, mockApprovedPlan, useMocks } from '../shared/api.js';
+import { isDemoClockEnabled } from '../shared/demoClock.js';
 import { createAudioPlayer, languages } from './audio/player.js';
+import { routineNow, useRoutine } from './engine/useRoutine.js';
 import EmptyScanScreen from './screens/EmptyScanScreen.jsx';
 import LanguagePicker from './screens/LanguagePicker.jsx';
+import PendingQRScreen from './screens/PendingQRScreen.jsx';
+import RoutineScreen from './screens/RoutineScreen.jsx';
 import './patient.css';
 
 const languageKey = 'maatra-patient-language';
 const maxPhotoSize = 8 * 1024 * 1024;
 const supportedPhotos = ['image/jpeg', 'image/png', 'image/webp'];
-const badges = Object.fromEntries(pictograms.identities.map((item) => [item.identity_id, item.badge_svg]));
+const barriers = {
+  stopped: { label: 'Routine stopped', clip: 'state_stop' },
+  rejected: { label: 'Prescription needs review', clip: 'state_rejected' },
+  tampered: { label: 'Plan could not be verified', clip: 'state_rejected' },
+};
 
 function savedLanguage() {
   try {
     const language = localStorage.getItem(languageKey);
     return languages.includes(language) ? language : null;
   } catch { return null; }
-}
-
-function Speaker({ onClick, label = 'Replay audio' }) {
-  return <button type="button" className="patient-button patient-speaker" aria-label={label} onClick={onClick}>
-    <img src="/pictograms/speaker_play.svg" width="31" height="31" alt="" />
-  </button>;
 }
 
 export default function PatientApp() {
@@ -38,41 +37,52 @@ export default function PatientApp() {
   const [sending, setSending] = useState(false);
   const [failed, setFailed] = useState(false);
   const [audioFailed, setAudioFailed] = useState(false);
-  const [example, setExample] = useState([]);
-  const [sampleIndex, setSampleIndex] = useState(0);
+  const [dismissed, setDismissed] = useState(false);
   const [player] = useState(createAudioPlayer);
   const upload = useRef(null);
-  const sample = demo ? example[sampleIndex] : null;
+  const returned = useRef(false);
+  const { routine, status, activate, record, undo } = useRoutine();
   const choosing = !language || selectingLanguage;
+  const planStatus = routine?.plan.status;
+  const revoked = planStatus === 'stopped' || planStatus === 'rejected';
+  const condition = result?.status === 'rejected_out_of_scope' ? 'rejected' : result ? null :
+    status === 'tampered' ? 'tampered' : revoked ? planStatus : null;
+  const barrier = condition && !dismissed ? barriers[condition] : null;
+  const activeRoutine = routine && !revoked && !result;
 
   useEffect(() => () => { upload.current?.abort(); player.dispose(); }, [player]);
   useEffect(() => {
-    if (!sample || choosing) return;
-    return demoClock.subscribe(() => {
-      if (demoClock.getSnapshot().event?.kind === 'repeat') {
-        void player.play(language, [], 'repeat').catch(() => setAudioFailed(true));
-      }
-    });
-  }, [choosing, language, player, sample]);
+    const rxId = new URLSearchParams(search).get('rx');
+    if (status === 'ready' && language && !routine && !returned.current && !result && !photo &&
+        rxId && /^[A-Za-z0-9_-]{1,128}$/.test(rxId)) {
+      returned.current = true;
+      setResult({ rx_id: rxId });
+    }
+  }, [language, photo, result, routine, search, status]);
 
-  function say(lang, clips, cue) {
+  const say = useCallback((lang, clips, cue) => {
     setAudioFailed(false);
     void player.play(lang, clips, cue).catch(() => setAudioFailed(true));
-  }
+  }, [player]);
 
-  function prompt() {
-    if (sample) say(language, sample.clips, 'due');
-    else if (result) say(language, [result.status === 'rejected_out_of_scope' ? 'state_rejected' : 'patient_upload_sent']);
-    else say(language, [photo ? 'patient_consent' : 'state_empty_scan']);
+  useEffect(() => {
+    if (barrier && language && !choosing) {
+      navigator.vibrate?.([240, 120, 240]);
+      say(language, [barrier.clip]);
+    }
+  }, [barrier, choosing, language, say]);
+
+  function scanPrompt(code = language) {
+    say(code, [photo ? 'patient_consent' : 'state_empty_scan']);
   }
 
   function chooseLanguage(code) {
-    try { localStorage.setItem(languageKey, code); } catch { /* Keep the active language in memory. */ }
+    try { localStorage.setItem(languageKey, code); } catch { /* Use the in-memory preference. */ }
     setLanguage(code);
     setSelectingLanguage(false);
-    if (sample) say(code, sample.clips);
-    else if (result) say(code, [result.status === 'rejected_out_of_scope' ? 'state_rejected' : 'patient_upload_sent']);
-    else say(code, [photo ? 'patient_consent' : 'state_empty_scan']);
+    if (barrier) say(code, [barrier.clip]);
+    else if (result) say(code, [result.claim_token ? 'state_pending_qr' : 'patient_upload_sent']);
+    else if (!activeRoutine) scanPrompt(code);
   }
 
   function selectPhoto(file) {
@@ -97,7 +107,8 @@ export default function PatientApp() {
       if (controller.signal.aborted) return;
       setResult(response);
       setPhoto(null);
-      say(language, [response.status === 'rejected_out_of_scope' ? 'state_rejected' : 'patient_upload_sent']);
+      setDismissed(false);
+      if (response.status !== 'rejected_out_of_scope') say(language, ['state_pending_qr']);
     } catch {
       if (!controller.signal.aborted) setFailed(true);
     } finally {
@@ -107,22 +118,29 @@ export default function PatientApp() {
   }
 
   function returnToScan() {
-    setExample([]);
+    setDismissed(true);
     setResult(null);
     setPhoto(null);
     setFailed(false);
     say(language, ['state_empty_scan']);
   }
 
-  async function openExample() {
-    try {
-      const plan = await verifyPlan(mockApprovedPlan, mockSigningPublicKey);
-      setExample(plan.medicines.flatMap((medicine) => medicine.slots.map((slot) => ({
-        badge: badges[medicine.identity_id], time: pictograms.time_slots[slot.time_slot], clips: slot.audio_clip_ids,
-      }))));
-      setSampleIndex(0);
-      player.stop();
-    } catch { setFailed(true); }
+  async function receiveStatus(next) {
+    setDismissed(false);
+    if (next.status === 'rejected') {
+      setResult({ status: 'rejected_out_of_scope' });
+      return;
+    }
+    player.stop();
+    const envelope = next.status === 'signed' ? next.signed_plan : next;
+    await activate(envelope, { demoStart: useMocks ? routineNow() + 3_600_000 : undefined, expectedStatus: next.status });
+    setResult(null);
+  }
+
+  function openExample() {
+    player.stop();
+    setDismissed(false);
+    void activate(mockApprovedPlan, { demoStart: routineNow() + 3_600_000 });
   }
 
   return (
@@ -132,31 +150,33 @@ export default function PatientApp() {
         <div className="patient-toolbar">
           <img src="/icon-192.png" width="32" height="32" alt="" />
           <div className="patient-actions">
-            {demo && !choosing && !photo && !result && !sample && <button className="patient-button patient-tool"
-              type="button" aria-label="Open demo routine" onClick={openExample}><FlaskConical size={22} aria-hidden="true" /></button>}
+            {demo && !choosing && !photo && !result && !activeRoutine && !barrier && status !== 'loading' &&
+              <button className="patient-button patient-tool" type="button" aria-label="Open demo routine" onClick={openExample}>
+                <FlaskConical size={22} aria-hidden="true" />
+              </button>}
             {language && !choosing && <button className="patient-button patient-tool" type="button" aria-label="Change language"
               disabled={sending} onClick={() => { player.stop(); setSelectingLanguage(true); }}><Globe2 size={23} aria-hidden="true" /></button>}
           </div>
         </div>
         {choosing ? <LanguagePicker current={language} onPreview={(code) => say(code, ['lang_sample'])} onChoose={chooseLanguage} /> :
-          sample ? <section className="patient-stage" aria-label="Demo routine">
+          barrier ? <section className="patient-stage patient-stop" aria-label={barrier.label}>
             <div className="patient-evidence">
-              <img src={`/pictograms/${sample.time}`} width="76" height="76" alt="" />
-              <img src={`/pictograms/${sample.badge}`} width="92" height="92" alt="" />
+              <img src="/pictograms/stop_hand.svg" width="102" height="102" alt="" />
+              <img src="/pictograms/pharmacist_help.svg" width="70" height="70" alt="" />
             </div>
-            <Speaker onClick={prompt} />
             <div className="patient-actions">
-              <button className="patient-button" type="button" aria-label="Return to scan" onClick={returnToScan}><ArrowLeft size={29} aria-hidden="true" /></button>
-              <button className="patient-button patient-primary" type="button" aria-label="Next demo medicine"
-                onClick={() => { player.stop(); setSampleIndex((index) => (index + 1) % example.length); }}><ChevronRight size={29} aria-hidden="true" /></button>
+              <button className="patient-button" type="button" aria-label="Return to scan" onClick={returnToScan}><ArrowLeft size={28} aria-hidden="true" /></button>
+              <button className="patient-button patient-speaker" type="button" aria-label="Replay audio" onClick={() => say(language, [barrier.clip])}>
+                <Volume2 size={28} aria-hidden="true" />
+              </button>
             </div>
-          </section> : result ? <section className="patient-stage" aria-label={result.status === 'rejected_out_of_scope' ? 'Prescription needs review' : 'Prescription sent for review'}>
-            <img className="patient-result" src={`/pictograms/${result.status === 'rejected_out_of_scope' ? 'stop_hand' : 'pharmacist_help'}.svg`}
-              width="112" height="112" alt="" />
-            <Speaker onClick={prompt} />
-            <button className="patient-button" type="button" aria-label="Return to scan" onClick={returnToScan}><ArrowLeft size={29} aria-hidden="true" /></button>
-          </section> : <EmptyScanScreen language={language} hasPhoto={Boolean(photo)} sending={sending} failed={failed}
-            onSelect={selectPhoto} onCancel={returnToScan} onSend={sendPhoto} onSpeak={prompt} />}
+          </section> : result && !condition ? <PendingQRScreen result={result} onStatus={receiveStatus}
+            onBack={returnToScan} onSpeak={() => say(language, [result.claim_token ? 'state_pending_qr' : 'patient_upload_sent'])} /> :
+          activeRoutine ? <RoutineScreen key={routine.envelope.signature} routine={routine} language={language}
+            speak={say} stopAudio={player.stop} record={record} undo={undo} demo={demo} /> :
+          status === 'loading' ? <section className="patient-stage" aria-label="Checking saved routine" aria-busy="true" /> :
+          <EmptyScanScreen language={language} hasPhoto={Boolean(photo)} sending={sending} failed={failed}
+            onSelect={selectPhoto} onCancel={returnToScan} onSend={sendPhoto} onSpeak={() => scanPrompt()} />}
         {audioFailed && <p className="sr-only" role="status">Audio could not play. Tap the speaker to try again.</p>}
       </div>
     </main>

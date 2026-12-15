@@ -1,6 +1,8 @@
-from pydantic import BaseModel, Field
-from typing import Optional, List, Literal
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt
+from typing import Annotated, Optional, List, Literal
 from uuid import UUID
+
+from scripts.ai.triage_secondary import AdaptionTriage
 
 class BoundingBox(BaseModel):
     ymin: int = Field(ge = 0, le = 1000)
@@ -71,15 +73,32 @@ class PrescriptionStatusResponse(BaseModel):
 
 
 class PharmacistClaimRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     rx_id: UUID
     claim_token: str = Field(min_length=32, max_length=128)
 
 
-class PharmacistClaimMedicine(MedicineExtraction):
+class PharmacistClaimMedicine(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    row_number: int = Field(ge=1)
+    name: str | None = None
+    brand: str | None = None
     catalog_id: str | None = None
-    crop_base64: str | None = None
-    triage_flags: list[str] = Field(default_factory=list)
-    requires_blind_entry: bool
+    crop_base64: str | None
+    triage_flags: list[str]
+    adaption_triage: AdaptionTriage
+
+
+class BlindClaimMedicine(PharmacistClaimMedicine):
+    requires_blind_entry: Literal[True]
+
+
+class PrintedClaimMedicine(PharmacistClaimMedicine):
+    requires_blind_entry: Literal[False]
+    raw_pattern: str | None = None
+    raw_frequency: str | None = None
+    food_rule: str | None = None
+    duration_days: int | None = None
 
 
 class PharmacistClaimResponse(BaseModel):
@@ -87,4 +106,56 @@ class PharmacistClaimResponse(BaseModel):
     status: Literal["claimed"]
     upload_status: Literal["success", "flagged_conflict", "rejected_out_of_scope"]
     is_handwritten: bool
-    medicines: list[PharmacistClaimMedicine]
+    medicines: list[Annotated[BlindClaimMedicine | PrintedClaimMedicine, Field(discriminator="requires_blind_entry")]]
+
+
+class SlotAnchor(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    scheduled_time: str = Field(pattern=r"^([01][0-9]|2[0-3]):[0-5][0-9]$")
+    grace_minutes: StrictInt = Field(ge=0, le=1440)
+    quantity: StrictInt | None = Field(default=None, ge=1, le=2)
+
+
+class ApprovalRow(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    row_number: StrictInt = Field(ge=1)
+    catalog_id: str = Field(min_length=1, max_length=64)
+    frequency: str = Field(min_length=1, max_length=64)
+    food_rule: Literal["before_food", "after_food", "anytime"]
+    duration_days: StrictInt = Field(ge=1)
+    dispensed_quantity: StrictInt = Field(ge=0)
+    confirmed: StrictBool
+    high_risk: StrictBool
+    slot_anchors: dict[Literal["morning", "afternoon", "night", "bedtime"], SlotAnchor] = Field(min_length=1)
+
+
+class PharmacistApprovalRequest(PharmacistClaimRequest):
+    medicine_count: StrictInt = Field(ge=1)
+    medicines: list[ApprovalRow] = Field(min_length=1, max_length=30)
+    action: Literal["approved"] = "approved"
+    pharmacist_id: str | None = None
+
+
+class PharmacistReviewDecision(PharmacistClaimRequest):
+    action: Literal["rejected", "needs_clarification"]
+    # Accept the approval-shaped body used by older clients.
+    medicine_count: StrictInt | None = Field(default=None, ge=1)
+    medicines: list[ApprovalRow] | None = Field(default=None, max_length=30)
+    pharmacist_id: str | None = None
+
+
+class DispensingSurplus(BaseModel):
+    row_number: int
+    required: int
+    dispensed: int
+
+
+class PharmacistApprovalResponse(BaseModel):
+    status: Literal["approved"]
+    raw_payload: str
+    signature: str
+    surplus: list[DispensingSurplus]
+
+
+class PharmacistDecisionResponse(BaseModel):
+    status: Literal["rejected", "needs_clarification"]

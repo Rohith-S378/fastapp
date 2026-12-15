@@ -15,7 +15,7 @@ from fastapi.testclient import TestClient
 from backend.crypto.signer import generate_keypair, sign_raw_payload
 from backend.print.routes import ApprovedPrintData, print_router
 from scripts.ai.maatra_triage import generate
-from scripts.ai.triage_secondary import CONFLICT, VALID, triage_secondary
+from scripts.ai.triage_secondary import CONFLICT, VALID, classify_secondary, triage_secondary
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -70,8 +70,20 @@ class DependencyHandoffsTest(unittest.TestCase):
             self.assertEqual(triage_secondary("synthetic conflict"), ("SECONDARY_CONFLICT_DETECTED",))
             response["choices"][0]["message"]["content"] = VALID
             self.assertEqual(triage_secondary("synthetic in-scope line"), ())
+            response["choices"][0]["message"]["content"] = '{"label":"CONFLICT_DETECTED","reason":"Repeat 1-0-1"}'
+            self.assertEqual(classify_secondary("synthetic unsafe reason").model_dump(),
+                             {"status": "classified", "label": CONFLICT, "reason": None})
             response["choices"] = []
             self.assertEqual(triage_secondary("synthetic unreadable line"), ("SECONDARY_TRIAGE_UNAVAILABLE",))
+            self.assertEqual(
+                classify_secondary("synthetic missing response").model_dump(),
+                {"status": "unavailable", "label": None, "reason": None},
+            )
+        with patch.dict(os.environ, ADAPTION_TRIAGE_ENDPOINT="", ADAPTION_TRIAGE_MODEL=""):
+            self.assertEqual(
+                classify_secondary("synthetic unconfigured response").model_dump(),
+                {"status": "not_configured", "label": None, "reason": None},
+            )
 
     def test_dataset_splits_are_balanced_and_disjoint(self):
         with TemporaryDirectory() as directory:

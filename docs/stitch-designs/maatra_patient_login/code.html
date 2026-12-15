@@ -1,0 +1,513 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MAATRA — Patient Login</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'portal-bg': '#F7F9F8',
+        'portal-primary': '#245C4F',
+        'portal-secondary': '#DDEBE5',
+        'portal-accent': '#83B7A3',
+        'portal-warning': '#E6A23C',
+        'portal-danger': '#C65B55',
+        'portal-ink': '#24332F',
+        'sunrise-bg': '#FDF4E7',
+        'sunrise-accent': '#E6A23C',
+        'daylight-bg': '#FEF8E6',
+        'daylight-accent': '#D49B38',
+        'night-bg': '#232B42',
+        'night-lavender': '#C6C0E8',
+        'cool-grey': '#8A9693',
+        'light-primary': '#245C4F',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#245C4F',
+        'light-on-primary-container': '#DDEBE5',
+        'light-secondary': '#4D7C6E',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#DDEBE5',
+        'light-on-secondary-container': '#24332F',
+        'light-tertiary': '#8A5A00',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FDF1DC',
+        'light-on-tertiary-container': '#5C3B00',
+        'light-error': '#C65B55',
+        'light-on-error': '#111111',
+        'light-error-container': '#FCE8E6',
+        'light-on-error-container': '#7A2824',
+        'light-background': '#F7F9F8',
+        'light-on-background': '#24332F',
+        'light-surface': '#F7F9F8',
+        'light-surface-dim': '#E4ECE9',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F1F5F3',
+        'light-surface-container': '#EBF1EE',
+        'light-surface-container-high': '#E2EAE6',
+        'light-surface-container-highest': '#D8E2DD',
+        'light-on-surface': '#24332F',
+        'light-surface-variant': '#DDEBE5',
+        'light-on-surface-variant': '#4A5B56',
+        'light-outline': '#6D7A76',
+        'light-outline-variant': '#C9D6D1',
+        'light-inverse-surface': '#24332F',
+        'light-inverse-on-surface': '#F7F9F8',
+        'light-inverse-primary': '#83B7A3',
+        'dark-primary': '#83B7A3',
+        'dark-on-primary': '#0E3129',
+        'dark-primary-container': '#245C4F',
+        'dark-on-primary-container': '#DDEBE5',
+        'dark-secondary': '#A6CFC0',
+        'dark-on-secondary': '#13352C',
+        'dark-secondary-container': '#24473E',
+        'dark-on-secondary-container': '#DDEBE5',
+        'dark-tertiary': '#F3BE68',
+        'dark-on-tertiary': '#422A00',
+        'dark-tertiary-container': '#614000',
+        'dark-on-tertiary-container': '#FDF1DC',
+        'dark-error': '#F29B96',
+        'dark-on-error': '#5C1B18',
+        'dark-error-container': '#8C332E',
+        'dark-on-error-container': '#FCE8E6',
+        'dark-background': '#131816',
+        'dark-on-background': '#E8EEEC',
+        'dark-surface': '#131816',
+        'dark-surface-dim': '#131816',
+        'dark-surface-bright': '#2C3532',
+        'dark-surface-container-lowest': '#0E1211',
+        'dark-surface-container-low': '#1A211F',
+        'dark-surface-container': '#202825',
+        'dark-surface-container-high': '#2A3330',
+        'dark-surface-container-highest': '#35403C',
+        'dark-on-surface': '#E8EEEC',
+        'dark-surface-variant': '#35403C',
+        'dark-on-surface-variant': '#B8C7C2',
+        'dark-outline': '#84948F',
+        'dark-outline-variant': '#35403C',
+        'dark-inverse-surface': '#E8EEEC',
+        'dark-inverse-on-surface': '#24332F',
+        'dark-inverse-primary': '#245C4F',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '18px',
+        'md': '18px',
+        'lg': '24px',
+        'xl': '28px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Crimson Pro"', 'sans-serif'],
+        'headline': ['"Crimson Pro"', 'sans-serif'],
+        'body': ['"Lato"', 'sans-serif'],
+        'label': ['"Lato"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '46px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.2px', fontWeight: '700' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '700' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '320ms',
+        'surface-exit': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@500;600&amp;family=Lato:wght@400;700&amp;display=swap" rel="stylesheet">
+  <style>
+    [hidden] { display: none !important; }
+    @keyframes wave-ripple {
+      0% { transform: scale(0.92); opacity: 0.75; }
+      100% { transform: scale(1.3); opacity: 0; }
+    }
+    .audio-active .wave-ring {
+      animation: wave-ripple 1.4s cubic-bezier(0.2, 0, 0, 1) infinite;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .audio-active .wave-ring { animation: none; }
+    }
+  </style>
+</head>
+<body class="bg-portal-bg text-portal-ink font-body antialiased selection:bg-portal-secondary">
+  <main class="min-h-[884px] w-full max-w-md mx-auto bg-portal-bg px-page-margin py-gutter-lg flex flex-col justify-between gap-gutter-lg" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- TOP BAR: MAATRA Logo + Listen Speaker Button -->
+    <header class="flex items-center justify-between pt-gutter-xs">
+      <div class="flex items-center gap-gutter-sm">
+        <div class="w-12 h-12 rounded-full bg-portal-secondary flex items-center justify-center shadow-sm shrink-0">
+          <svg class="w-7 h-7 text-portal-primary" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+            <rect x="13" y="5" width="6" height="22" rx="3" fill="currentColor"></rect>
+            <rect x="5" y="13" width="22" height="6" rx="3" fill="currentColor"></rect>
+            <circle cx="16" cy="16" r="3" fill="#FFFFFF"></circle>
+          </svg>
+        </div>
+        <span data-design-text-token="headline-md" class="font-body text-headline-md font-bold text-portal-primary tracking-wide">MAATRA</span>
+      </div>
+
+      <button id="login-audio-btn" type="button" aria-label="Listen to login instructions" class="audio-trigger relative inline-flex items-center gap-gutter-xs rounded-full bg-portal-secondary text-portal-primary px-gutter-md py-gutter-sm shadow-sm transition-transform duration-state-change ease-state-change hover:scale-105 active:scale-95">
+        <span class="wave-ring absolute inset-0 rounded-full border-2 border-portal-accent pointer-events-none"></span>
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" fill-opacity="0.2"></polygon>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+        </svg>
+        <span data-design-text-token="label-lg" class="font-body text-label-lg">Listen</span>
+      </button>
+    </header>
+
+    <!-- CENTER: Welcome + Login / Sign Up / OTP Cards -->
+    <section class="flex-1 flex flex-col justify-center gap-gutter-md">
+      <!-- Friendly Welcome & Simple Heading -->
+      <div class="flex flex-col gap-gutter-xs">
+        <p data-design-text-token="body-lg" class="font-body text-body-lg text-light-on-surface-variant">Welcome to MAATRA</p>
+        <h1 id="auth-heading" data-design-text-token="display-lg-mobile" class="font-body text-display-lg-mobile font-bold text-portal-ink">Patient Login</h1>
+      </div>
+
+      <!-- STEP 1A: EXISTING PATIENT LOGIN (PHONE NUMBER CARD) -->
+      <article id="step-phone" data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="w-full rounded bg-light-surface-container-lowest p-gutter-lg shadow-sm border border-light-outline-variant/60 flex flex-col gap-gutter-lg">
+        <div class="flex flex-col gap-gutter-sm">
+          <label for="phone-input" class="flex items-center gap-gutter-sm text-portal-ink">
+            <svg class="w-5 h-5 text-portal-primary shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
+            </svg>
+            <span data-design-text-token="label-lg" class="font-body text-label-lg">Phone Number</span>
+          </label>
+
+          <div class="flex items-center gap-gutter-sm">
+            <div class="h-14 px-gutter-md rounded-sm bg-light-surface-container border border-light-outline-variant/80 flex items-center justify-center shrink-0">
+              <span data-design-text-token="body-lg" class="font-body text-body-lg font-bold text-portal-ink">+91</span>
+            </div>
+            <input id="phone-input" type="tel" inputmode="numeric" maxlength="10" value="98401 23456" aria-label="Phone number" class="w-full h-14 px-gutter-md rounded-sm bg-light-surface-container-low border border-light-outline-variant text-headline-md font-bold text-portal-ink tracking-wider focus:border-portal-primary focus:ring-portal-primary">
+          </div>
+        </div>
+
+        <button id="continue-btn" type="button" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="w-full py-gutter-md rounded-full bg-portal-primary text-light-on-primary shadow-md flex items-center justify-center gap-gutter-sm transition-transform duration-state-change ease-state-change hover:scale-[1.02] active:scale-[0.98]">
+          <span data-design-text-token="headline-md" class="font-body text-headline-md font-bold">Continue</span>
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12h14"></path><polyline points="12 5 19 12 12 19"></polyline>
+          </svg>
+        </button>
+      </article>
+
+      <!-- NEW PATIENT SIGN UP ENTRY (Visible on Login step) -->
+      <div id="signup-entry-box" class="w-full flex flex-col gap-gutter-sm">
+        <button id="show-signup-btn" type="button" class="w-full rounded bg-portal-secondary/75 border-2 border-portal-primary/35 p-gutter-md flex items-center justify-between gap-gutter-md text-portal-primary shadow-sm transition-transform duration-state-change ease-state-change hover:scale-[1.01] active:scale-[0.99]">
+          <div class="flex items-center gap-gutter-sm text-left">
+            <div class="w-11 h-11 rounded-full bg-light-surface-container-lowest flex items-center justify-center shrink-0">
+              <svg class="w-6 h-6 text-portal-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                <circle cx="9" cy="7" r="4"></circle>
+                <line x1="19" y1="8" x2="19" y2="14"></line>
+                <line x1="16" y1="11" x2="22" y2="11"></line>
+              </svg>
+            </div>
+            <div class="flex flex-col">
+              <span data-design-text-token="label-sm" class="font-body text-label-sm text-light-on-surface-variant">New to MAATRA?</span>
+              <span data-design-text-token="headline-md" class="font-body text-headline-md font-bold text-portal-primary">Sign Up</span>
+            </div>
+          </div>
+          <svg class="w-6 h-6 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12h14"></path><polyline points="12 5 19 12 12 19"></polyline>
+          </svg>
+        </button>
+      </div>
+
+      <!-- STEP 1B: NEW PATIENT SIGN UP CARD -->
+      <article id="step-signup" hidden data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="w-full rounded bg-light-surface-container-lowest p-gutter-lg shadow-sm border border-light-outline-variant/60 flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <button id="signup-audio-btn" type="button" class="audio-trigger inline-flex items-center gap-gutter-xs rounded-full bg-portal-secondary text-portal-primary px-gutter-sm py-gutter-xs">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            </svg>
+            <span data-design-text-token="label-sm" class="font-body text-label-sm">Hear Steps</span>
+          </button>
+
+          <button id="back-to-login-btn" type="button" class="inline-flex items-center gap-gutter-xs rounded-full bg-light-surface-container px-gutter-sm py-gutter-xs text-portal-primary font-body text-label-sm">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"></path><polyline points="12 19 5 12 12 5"></polyline></svg>
+            <span data-design-text-token="label-sm">Back to Login</span>
+          </button>
+        </div>
+
+        <!-- Full Name * -->
+        <div class="flex flex-col gap-gutter-xs">
+          <label for="signup-name" class="flex items-center gap-gutter-sm text-portal-ink">
+            <svg class="w-5 h-5 text-portal-primary shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle>
+            </svg>
+            <span data-design-text-token="label-lg" class="font-body text-label-lg">Full Name <span class="text-portal-danger">*</span></span>
+          </label>
+          <input id="signup-name" type="text" value="Lakshmi Narayanan" required aria-label="Patient full name" class="w-full h-14 px-gutter-md rounded-sm bg-light-surface-container-low border border-light-outline-variant text-body-lg font-bold text-portal-ink focus:border-portal-primary focus:ring-portal-primary">
+        </div>
+
+        <!-- Mobile Number * -->
+        <div class="flex flex-col gap-gutter-xs">
+          <label for="signup-phone" class="flex items-center gap-gutter-sm text-portal-ink">
+            <svg class="w-5 h-5 text-portal-primary shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
+            </svg>
+            <span data-design-text-token="label-lg" class="font-body text-label-lg">Mobile Number <span class="text-portal-danger">*</span></span>
+          </label>
+          <div class="flex items-center gap-gutter-sm">
+            <div class="h-14 px-gutter-md rounded-sm bg-light-surface-container border border-light-outline-variant/80 flex items-center justify-center shrink-0">
+              <span data-design-text-token="body-lg" class="font-body text-body-lg font-bold text-portal-ink">+91</span>
+            </div>
+            <input id="signup-phone" type="tel" inputmode="numeric" maxlength="10" value="98401 23456" required aria-label="Mobile number" class="w-full h-14 px-gutter-md rounded-sm bg-light-surface-container-low border border-light-outline-variant text-body-lg font-bold text-portal-ink tracking-wider focus:border-portal-primary focus:ring-portal-primary">
+          </div>
+        </div>
+
+        <!-- Age * + Preferred Language * -->
+        <div class="grid grid-cols-3 gap-gutter-sm">
+          <div class="col-span-1 flex flex-col gap-gutter-xs">
+            <label for="signup-age" class="flex items-center gap-gutter-xs text-portal-ink">
+              <svg class="w-4 h-4 text-portal-primary shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line>
+              </svg>
+              <span data-design-text-token="label-lg" class="font-body text-label-lg">Age <span class="text-portal-danger">*</span></span>
+            </label>
+            <input id="signup-age" type="number" inputmode="numeric" min="1" max="120" value="68" required aria-label="Patient age" class="w-full h-14 px-gutter-sm text-center rounded-sm bg-light-surface-container-low border border-light-outline-variant text-headline-md font-bold text-portal-ink focus:border-portal-primary focus:ring-portal-primary">
+          </div>
+
+          <div class="col-span-2 flex flex-col gap-gutter-xs">
+            <label for="signup-lang" class="flex items-center gap-gutter-xs text-portal-ink">
+              <svg class="w-4 h-4 text-portal-primary shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+              </svg>
+              <span data-design-text-token="label-lg" class="font-body text-label-lg">Language <span class="text-portal-danger">*</span></span>
+            </label>
+            <select id="signup-lang" aria-label="Preferred language" class="w-full h-14 px-gutter-sm rounded-sm bg-light-surface-container-low border border-light-outline-variant text-body-lg font-bold text-portal-ink focus:border-portal-primary focus:ring-portal-primary">
+              <option value="en" selected>English</option>
+              <option value="ta">தமிழ் (Tamil)</option>
+              <option value="hi">हिन्दी (Hindi)</option>
+            </select>
+          </div>
+        </div>
+
+        <button id="signup-continue-btn" type="button" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="w-full py-gutter-md rounded-full bg-portal-primary text-light-on-primary shadow-md flex items-center justify-center gap-gutter-sm transition-transform duration-state-change ease-state-change hover:scale-[1.02] active:scale-[0.98]">
+          <span data-design-text-token="headline-md" class="font-body text-headline-md font-bold">Continue</span>
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12h14"></path><polyline points="12 5 19 12 12 19"></polyline>
+          </svg>
+        </button>
+      </article>
+
+      <!-- STEP 2: OTP VERIFICATION CARD (Shared for Login -> Portal & Signup -> QR Code) -->
+      <article id="step-otp" hidden data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="w-full rounded bg-light-surface-container-lowest p-gutter-lg shadow-sm border border-light-outline-variant/60 flex flex-col gap-gutter-lg">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-gutter-sm">
+            <svg class="w-6 h-6 text-portal-primary shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="11" width="18" height="11" rx="3"></rect>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            </svg>
+            <span data-design-text-token="headline-md" class="font-body text-headline-md font-bold text-portal-ink">Enter OTP Code</span>
+          </div>
+          <button id="back-phone-btn" type="button" aria-label="Go back" class="w-10 h-10 rounded-full bg-light-surface-container text-portal-ink flex items-center justify-center">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"></path><polyline points="12 19 5 12 12 5"></polyline></svg>
+          </button>
+        </div>
+
+        <!-- 4 Clearly Labelled OTP Digit Boxes -->
+        <div class="grid grid-cols-4 gap-gutter-sm" role="group" aria-label="4 digit OTP code">
+          <input type="text" inputmode="numeric" maxlength="1" value="4" aria-label="First OTP digit" class="otp-box h-16 w-full text-center rounded-sm bg-light-surface-container-low border-2 border-portal-primary text-headline-lg font-bold text-portal-ink focus:border-portal-primary focus:ring-portal-primary">
+          <input type="text" inputmode="numeric" maxlength="1" value="8" aria-label="Second OTP digit" class="otp-box h-16 w-full text-center rounded-sm bg-light-surface-container-low border-2 border-light-outline-variant text-headline-lg font-bold text-portal-ink focus:border-portal-primary focus:ring-portal-primary">
+          <input type="text" inputmode="numeric" maxlength="1" value="2" aria-label="Third OTP digit" class="otp-box h-16 w-full text-center rounded-sm bg-light-surface-container-low border-2 border-light-outline-variant text-headline-lg font-bold text-portal-ink focus:border-portal-primary focus:ring-portal-primary">
+          <input type="text" inputmode="numeric" maxlength="1" value="9" aria-label="Fourth OTP digit" class="otp-box h-16 w-full text-center rounded-sm bg-light-surface-container-low border-2 border-light-outline-variant text-headline-lg font-bold text-portal-ink focus:border-portal-primary focus:ring-portal-primary">
+        </div>
+
+        <!-- Verify Button (href updated dynamically: Portal for Login, RegistrationQR for Sign Up) -->
+        <a href="../maatra-patient-portal/MaatraPatientPortal.html" id="verify-btn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="w-full py-gutter-md rounded-full bg-portal-primary text-light-on-primary shadow-md flex items-center justify-center gap-gutter-sm transition-transform duration-state-change ease-state-change hover:scale-[1.02] active:scale-[0.98]">
+          <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+          <span data-design-text-token="headline-md" class="font-body text-headline-md font-bold">Verify</span>
+        </a>
+
+        <!-- Resend OTP Option -->
+        <button id="resend-otp-btn" type="button" class="w-full py-gutter-sm rounded-full bg-light-surface-container text-portal-primary flex items-center justify-center gap-gutter-xs font-body text-label-lg">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"></path><path d="M21 3v5h-5"></path>
+          </svg>
+          <span id="resend-label" data-design-text-token="label-lg">Resend OTP</span>
+        </button>
+      </article>
+    </section>
+
+    <!-- BOTTOM: Simple Language Selection (English, Tamil, Hindi) -->
+    <footer class="w-full rounded bg-light-surface-container-lowest p-gutter-md shadow-sm border border-light-outline-variant/60 flex flex-col gap-gutter-sm">
+      <div class="grid grid-cols-3 gap-gutter-sm">
+        <button type="button" class="lang-btn rounded-sm bg-portal-secondary border-2 border-portal-primary py-gutter-sm px-gutter-xs flex items-center justify-center gap-gutter-xs text-portal-primary">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>
+          <span data-design-text-token="label-sm" class="font-body text-label-sm">English</span>
+        </button>
+        <button type="button" class="lang-btn rounded-sm bg-light-surface-container border border-light-outline-variant/60 py-gutter-sm px-gutter-xs flex items-center justify-center gap-gutter-xs text-portal-ink">
+          <svg class="w-4 h-4 shrink-0 text-portal-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>
+          <span data-design-text-token="label-sm" class="font-body text-label-sm">தமிழ்</span>
+        </button>
+        <button type="button" class="lang-btn rounded-sm bg-light-surface-container border border-light-outline-variant/60 py-gutter-sm px-gutter-xs flex items-center justify-center gap-gutter-xs text-portal-ink">
+          <svg class="w-4 h-4 shrink-0 text-portal-warning" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>
+          <span data-design-text-token="label-sm" class="font-body text-label-sm">हिन्दी</span>
+        </button>
+      </div>
+    </footer>
+
+  </main>
+
+  <script>
+    (function () {
+      const authHeading = document.getElementById('auth-heading');
+      const stepPhone = document.getElementById('step-phone');
+      const signupEntryBox = document.getElementById('signup-entry-box');
+      const stepSignup = document.getElementById('step-signup');
+      const stepOtp = document.getElementById('step-otp');
+
+      const showSignupBtn = document.getElementById('show-signup-btn');
+      const backToLoginBtn = document.getElementById('back-to-login-btn');
+      const continueBtn = document.getElementById('continue-btn');
+      const signupContinueBtn = document.getElementById('signup-continue-btn');
+      const backPhoneBtn = document.getElementById('back-phone-btn');
+      const verifyBtn = document.getElementById('verify-btn');
+      const resendBtn = document.getElementById('resend-otp-btn');
+      const resendLabel = document.getElementById('resend-label');
+      const otpBoxes = Array.from(document.querySelectorAll('.otp-box'));
+      const audioBtn = document.getElementById('login-audio-btn');
+      const signupAudioBtn = document.getElementById('signup-audio-btn');
+
+      let authMode = 'login';
+
+      function openLogin() {
+        authMode = 'login';
+        authHeading.textContent = 'Patient Login';
+        stepPhone.hidden = false;
+        signupEntryBox.hidden = false;
+        stepSignup.hidden = true;
+        stepOtp.hidden = true;
+      }
+
+      function openSignup() {
+        authMode = 'signup';
+        authHeading.textContent = 'Create Your Account';
+        stepPhone.hidden = true;
+        signupEntryBox.hidden = true;
+        stepSignup.hidden = false;
+        stepOtp.hidden = true;
+      }
+
+      function generateOpaqueToken() {
+        const chars = 'abcdef0123456789';
+        let id = 'mtr';
+        for (let i = 0; i < 12; i++) {
+          id += chars[Math.floor(Math.random() * chars.length)];
+        }
+        return id;
+      }
+
+      showSignupBtn.addEventListener('click', openSignup);
+      backToLoginBtn.addEventListener('click', openLogin);
+
+      continueBtn.addEventListener('click', () => {
+        authMode = 'login';
+        verifyBtn.setAttribute('href', '../maatra-patient-portal/MaatraPatientPortal.html');
+        stepPhone.hidden = true;
+        signupEntryBox.hidden = true;
+        stepOtp.hidden = false;
+        otpBoxes[0].focus();
+      });
+
+      signupContinueBtn.addEventListener('click', () => {
+        authMode = 'signup';
+        try {
+          sessionStorage.setItem('maatra_claim_token', generateOpaqueToken());
+        } catch (e) {}
+        verifyBtn.setAttribute('href', '../maatra-registration-qr/RegistrationQR.html');
+        stepSignup.hidden = true;
+        stepOtp.hidden = false;
+        otpBoxes[0].focus();
+      });
+
+      backPhoneBtn.addEventListener('click', () => {
+        stepOtp.hidden = true;
+        if (authMode === 'signup') {
+          stepSignup.hidden = false;
+        } else {
+          stepPhone.hidden = false;
+          signupEntryBox.hidden = false;
+        }
+      });
+
+      otpBoxes.forEach((box, idx) => {
+        box.addEventListener('input', () => {
+          if (box.value.length === 1 && idx < otpBoxes.length - 1) {
+            otpBoxes[idx + 1].focus();
+          }
+        });
+      });
+
+      resendBtn.addEventListener('click', () => {
+        resendLabel.textContent = 'OTP Sent';
+        setTimeout(() => { resendLabel.textContent = 'Resend OTP'; }, 2500);
+      });
+
+      function playAudio() {
+        audioBtn.classList.add('audio-active');
+        setTimeout(() => audioBtn.classList.remove('audio-active'), 2200);
+        try {
+          if ('speechSynthesis' in window) {
+            window.speechSynthesis.cancel();
+            const text = authMode === 'signup'
+              ? 'Enter your full name, mobile number, age, and preferred language, then tap Continue.'
+              : 'Enter your registered mobile number and tap Continue, or tap Sign Up if you are a new patient.';
+            const utter = new SpeechSynthesisUtterance(text);
+            utter.rate = 0.9;
+            window.speechSynthesis.speak(utter);
+          }
+        } catch (e) {}
+      }
+
+      audioBtn.addEventListener('click', playAudio);
+      signupAudioBtn.addEventListener('click', playAudio);
+
+      document.querySelectorAll('.lang-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.lang-btn').forEach((b) => {
+            b.className = 'lang-btn rounded-sm bg-light-surface-container border border-light-outline-variant/60 py-gutter-sm px-gutter-xs flex items-center justify-center gap-gutter-xs text-portal-ink';
+          });
+          btn.className = 'lang-btn rounded-sm bg-portal-secondary border-2 border-portal-primary py-gutter-sm px-gutter-xs flex items-center justify-center gap-gutter-xs text-portal-primary';
+          playAudio();
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

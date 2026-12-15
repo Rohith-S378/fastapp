@@ -7,21 +7,24 @@
       "additionalProperties": false,
       "required": ["rx_id", "claim_token"],
       "properties": {
-        "rx_id": {"$ref": "#/definitions/ClaimIdentifier"},
-        "claim_token": {"$ref": "#/definitions/ClaimIdentifier"}
+        "rx_id": {"type": "string", "format": "uuid"},
+        "claim_token": {"$ref": "#/definitions/ClaimToken"}
       }
     },
-    "ClaimIdentifier": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,128}$"},
+    "ClaimToken": {"type": "string", "minLength": 32, "maxLength": 128},
     "ClaimResponse": {
       "type": "object",
-      "required": ["rx_id", "medicines"],
+      "required": ["rx_id", "status", "upload_status", "is_handwritten", "medicines"],
       "properties": {
-        "rx_id": {"type": "string"},
+        "rx_id": {"type": "string", "format": "uuid"},
+        "status": {"const": "claimed"},
+        "upload_status": {"enum": ["success", "flagged_conflict", "rejected_out_of_scope"]},
+        "is_handwritten": {"type": "boolean"},
         "medicines": {
           "type": "array",
           "items": {
             "type": "object",
-            "required": ["row_number", "crop_base64", "triage_flags", "requires_blind_entry"],
+            "required": ["row_number", "crop_base64", "triage_flags", "requires_blind_entry", "adaption_triage"],
             "properties": {
               "row_number": {"type": "integer", "minimum": 1},
               "brand": {"type": ["string", "null"]},
@@ -29,6 +32,7 @@
               "catalog_id": {"type": ["string", "null"]},
               "crop_base64": {"type": ["string", "null"], "contentEncoding": "base64", "contentMediaType": "image/jpeg"},
               "triage_flags": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+              "adaption_triage": {"$ref": "#/definitions/AdaptionTriage"},
               "requires_blind_entry": {"type": "boolean"},
               "raw_pattern": {"type": ["string", "null"]},
               "raw_frequency": {"type": ["string", "null"]},
@@ -42,19 +46,48 @@
         }
       }
     },
+    "AdaptionTriage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "label", "reason"],
+      "properties": {
+        "status": {"enum": ["classified", "not_configured", "unavailable", "not_recorded"]},
+        "label": {"enum": ["VALID_IN_SCOPE", "CONFLICT_DETECTED", "OUT_OF_SCOPE_ESCALATE", null]},
+        "reason": {"enum": ["FIXED_DAILY", "CONTRADICTORY_DIRECTIONS", "UNSUPPORTED_FORM", "UNSUPPORTED_SCHEDULE", "UNREADABLE_DIRECTIONS", null]}
+      },
+      "if": {"properties": {"status": {"const": "classified"}}},
+      "then": {"properties": {"label": {"type": "string"}}},
+      "else": {"properties": {"label": {"type": "null"}, "reason": {"type": "null"}}}
+    },
     "ApproveRequest": {
       "type": "object",
       "additionalProperties": false,
       "required": ["rx_id", "claim_token", "medicine_count", "medicines"],
       "properties": {
-        "rx_id": {"$ref": "#/definitions/ClaimIdentifier"},
-        "claim_token": {"$ref": "#/definitions/ClaimIdentifier"},
+        "rx_id": {"type": "string", "format": "uuid"},
+        "claim_token": {"$ref": "#/definitions/ClaimToken"},
+        "action": {"const": "approved", "default": "approved"},
+        "pharmacist_id": {"type": ["string", "null"]},
         "medicine_count": {"type": "integer", "minimum": 1},
         "medicines": {
           "type": "array",
           "minItems": 1,
+          "maxItems": 30,
           "items": {"$ref": "#/definitions/ApprovalRow"}
         }
+      }
+    },
+    "ReviewDecisionRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rx_id", "claim_token", "action"],
+      "properties": {
+        "rx_id": {"type": "string", "format": "uuid"},
+        "claim_token": {"$ref": "#/definitions/ClaimToken"},
+        "action": {"enum": ["rejected", "needs_clarification"]},
+        "pharmacist_id": {"type": ["string", "null"]},
+        "medicine_count": {"type": ["integer", "null"], "minimum": 1},
+        "medicines": {"type": ["array", "null"], "maxItems": 30, "items": {"$ref": "#/definitions/ApprovalRow"}}
       }
     },
     "ApprovalRow": {
@@ -63,8 +96,8 @@
       "required": ["row_number", "catalog_id", "frequency", "food_rule", "duration_days", "dispensed_quantity", "confirmed", "high_risk", "slot_anchors"],
       "properties": {
         "row_number": {"type": "integer", "minimum": 1},
-        "catalog_id": {"type": "string", "minLength": 1},
-        "frequency": {"type": "string", "minLength": 1},
+        "catalog_id": {"type": "string", "minLength": 1, "maxLength": 64},
+        "frequency": {"type": "string", "minLength": 1, "maxLength": 64},
         "food_rule": {"enum": ["before_food", "after_food", "anytime"]},
         "duration_days": {"type": "integer", "minimum": 1},
         "dispensed_quantity": {"type": "integer", "minimum": 0},
@@ -80,7 +113,8 @@
             "required": ["scheduled_time", "grace_minutes"],
             "properties": {
               "scheduled_time": {"type": "string", "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"},
-              "grace_minutes": {"type": "integer", "minimum": 0}
+              "grace_minutes": {"type": "integer", "minimum": 0, "maximum": 1440},
+              "quantity": {"type": ["integer", "null"], "minimum": 1, "maximum": 2}
             }
           }
         }

@@ -1,19 +1,20 @@
 # Pharmacist portal design
 
-The portal is a workstation for claiming and reviewing prescriptions. Use a light work surface for readability at a lit pharmacy counter. The violet rail shows the current workflow step. The dark scan area distinguishes the camera view from the form fields.
+The portal follows the Stitch claim, count, and review layouts. Use an off-white work surface, deep green for primary actions, amber for items that need attention, and red for blocking flags. Use the system sans stack for text and monospace for prescription IDs and safety codes.
 
 ## Layout
 
-- Pair camera scanning with manual entry at desktop widths. Stack the two paths on narrow screens and keep both usable without a camera.
-- Show the source prescription crop and its row number beside the safety flags and catalogue field. On narrow screens, keep those items together in source, flags, and catalogue order.
-- Keep flagged evidence first. Preserve the original row number when triage reorders it. Keep flags visible after a catalogue selection.
+- Stack the QR action and manual form on phones. Pair them at wider widths. A camera error leaves manual entry available.
+- Ask the pharmacist to count lines on the original prescription before showing the extracted total or mounting the review. A mismatch asks for a recount. Returning to claim clears the count and all review drafts.
+- Show one active crop, its safety flags, and its catalogue field. Put the crop beside the review fields on tablet and desktop, and add the medicine queue on desktop. Keep the original row number when triage changes the order. Keep flags visible after catalogue selection and retain each medicine's draft when moving between rows.
 
-## Visual rules
+## Shell and API integration
 
-- Use violet for primary actions, focus, and the current step. Use amber for checks that need attention and red for conflicts and unsupported medicines. Pair state colours with text and icons.
-- Use the shared system sans stack for controls and headings. Reserve monospace for prescription IDs and safety codes.
-- Keep camera capture inside the viewfinder and use an inline error with a manual entry fallback. Show visible focus on inputs and catalogue options.
+- The shared `/pharmacist` route passes the FastAPI client and pinned signing key to `PharmacistPortal`. Use `VITE_USE_MOCKS=true` to test with synthetic claims. The standalone preview uses the demo client.
+- The claim handler accepts `rx_id` and `claim_token` and returns the matching `rx_id` and the complete `medicines` array from [the pharmacist review contract](../../../shared/contracts/pharmacist_review.json). Return all source lines, including blocked and unsupported lines, with unique 1-based `row_number` values. Return `crop_base64`, `triage_flags`, and `requires_blind_entry` for every row. The backend must withhold the extracted dosing fields specified by the contract for blind-entry rows.
+- The count gate unlocks the row review. On approval, FastAPI verifies `medicine_count`, the source row set, dosing, and dispensing quantities before signing. The pharmacist portal verifies the signature before showing the patient QR and PDF downloads.
+- Camera scanning requires HTTPS or localhost. Keep the claim response and credentials out of persistent client storage. Use the shared API's same-origin `/api` path or its configured `VITE_API_BASE_URL`.
 
 ## Demo evidence
 
-The JPEGs in `fixtures/` are synthetic prescription excerpts created for the portal preview. Each crop is labelled as synthetic. The preview uses these fixtures with the shared conflict mock. Camera and manual entry feed the same claim handler.
+The JPEGs in `fixtures/` and the shared clean example are synthetic prescription excerpts. The preview uses these fixtures to exercise both a conflict refusal and a successful mock approval. Camera and manual entry feed the same claim handler.

@@ -1,14 +1,38 @@
+import json
 import os
 from functools import lru_cache
 from pathlib import Path
 
 import httpx
+from pydantic import BaseModel
 
 
 VALID = "VALID_IN_SCOPE"
 CONFLICT = "CONFLICT_DETECTED"
 ESCALATE = "OUT_OF_SCOPE_ESCALATE"
 LABELS = (VALID, CONFLICT, ESCALATE)
+REASONS = {
+    VALID: ("FIXED_DAILY",),
+    CONFLICT: ("CONTRADICTORY_DIRECTIONS",),
+    ESCALATE: ("UNSUPPORTED_FORM", "UNSUPPORTED_SCHEDULE", "UNREADABLE_DIRECTIONS"),
+}
+FLAGS = {
+    CONFLICT: ("SECONDARY_CONFLICT_DETECTED",),
+    ESCALATE: ("SECONDARY_OUT_OF_SCOPE_ESCALATE",),
+}
+
+
+class AdaptionTriage(BaseModel):
+    status: Literal["classified", "not_configured", "unavailable", "not_recorded"]
+    label: Literal["VALID_IN_SCOPE", "CONFLICT_DETECTED", "OUT_OF_SCOPE_ESCALATE"] | None
+    reason: Literal["FIXED_DAILY", "CONTRADICTORY_DIRECTIONS", "UNSUPPORTED_FORM",
+                    "UNSUPPORTED_SCHEDULE", "UNREADABLE_DIRECTIONS"] | None
+
+    @property
+    def flags(self) -> tuple[str, ...]:
+        if self.status == "unavailable":
+            return ("SECONDARY_TRIAGE_UNAVAILABLE",)
+        return FLAGS.get(self.label, ())
 
 
 def instruction(text: str) -> str:
@@ -22,7 +46,7 @@ def instruction(text: str) -> str:
     )
 
 
-def predict_label(text: str) -> str:
+def _completion(text: str, *, with_reason: bool = False) -> str:
     endpoint = os.getenv("ADAPTION_TRIAGE_ENDPOINT")
     model = os.getenv("ADAPTION_TRIAGE_MODEL")
     if not endpoint or not model:
@@ -30,17 +54,25 @@ def predict_label(text: str) -> str:
     if not text.strip() or len(text) > 2000:
         raise ValueError("Expected one non-empty prescription line of up to 2000 characters")
     token = os.getenv("ADAPTION_TRIAGE_TOKEN")
+    prompt = instruction(text)
+    if with_reason:
+        format_instruction = (
+            'Reply with one JSON object containing "label" and "reason". '
+            "Choose one reason code allowed for that label: "
+            + json.dumps(REASONS) + ". Do not include prescription details or other text."
+        )
+        prompt = prompt.replace("Reply with exactly one label.", format_instruction, 1)
     response = httpx.post(
         endpoint,
         headers={"Authorization": f"Bearer {token}"} if token else {},
-        json={"model": model, "temperature": 0, "max_tokens": 32,
-              "messages": [{"role": "user", "content": instruction(text)}]},
+        json={"model": model, "temperature": 0, "max_tokens": 80 if with_reason else 32,
+              "messages": [{"role": "user", "content": prompt}]},
         timeout=8,
     )
     response.raise_for_status()
     value = response.json()["choices"][0]["message"]["content"]
-    if not isinstance(value, str) or value.strip() not in LABELS:
-        raise ValueError("Unexpected triage label")
+    if not isinstance(value, str):
+        raise ValueError("Unexpected triage response")
     return value.strip()
 
 

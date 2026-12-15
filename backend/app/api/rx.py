@@ -2,7 +2,7 @@ import json
 import sqlite3
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from PIL import Image
 from python_multipart.exceptions import MultipartParseError
 from python_multipart.multipart import parse_options_header
@@ -15,13 +15,15 @@ from scripts.ai.triage_secondary import triage_secondary
 from ..db.base import claim_upload, get_upload_status, save_upload
 from ..extraction.cropper import MAX_IMAGE_BYTES, crop_base64, jpeg_bytes, load_image
 from ..extraction.gemini_client import ExtractionFailed, ExtractionUnavailable, extract_prescription
-from ..safety_gate.validator import validate_medicine
+from ..safety_gate.approval import ADVISORY
+from ..safety_gate.validator import secondary_triage, validate_medicine
 from ..schemas.prescription import (
     PharmacistClaimRequest,
     PharmacistClaimResponse,
     PrescriptionStatusResponse,
     UploadResponse,
 )
+from .auth import reviewer
 
 
 router = APIRouter()
@@ -130,6 +132,7 @@ def assess_upload(data: bytes) -> UploadResponse:
             "catalog_id": catalog_id,
             "crop_base64": crop,
             "triage_flags": flags,
+            "adaption_triage": triage.model_dump(),
             "requires_blind_entry": extraction.is_handwritten or bool(flags),
         })
         warnings.extend(secondary_flags)
@@ -204,7 +207,8 @@ def prescription_status(
         raise HTTPException(404, "Prescription not found")
 
     stored_status, review_data = result
-    if stored_status in {"pending_review", "pharmacist_claimed", "rejected"}:
+    if stored_status in {"pending_review", "pharmacist_claimed", "in_review", "flagged_conflict",
+                         "approved", "needs_clarification", "rejected"}:
         patient_status = "rejected" if stored_status == "rejected" else "pending_review"
         return PrescriptionStatusResponse(
             rx_id=str(rx_id),
@@ -232,13 +236,14 @@ def prescription_status(
 def claim_prescription(
     request: PharmacistClaimRequest,
     response: Response,
+    reviewer_id: str = Depends(reviewer),
 ) -> PharmacistClaimResponse:
     response.headers["Cache-Control"] = "no-store"
 
     try:
-        result = claim_upload(str(request.rx_id), request.claim_token)
+        result = claim_upload(str(request.rx_id), request.claim_token, reviewer_id)
     except PermissionError as error:
-        raise HTTPException(403, "Invalid claim token") from error
+        raise HTTPException(403, "This prescription cannot be claimed with these credentials") from error
     except (sqlite3.Error, ValueError, json.JSONDecodeError) as error:
         raise HTTPException(503, "Prescription claim storage is unavailable") from error
 
@@ -250,12 +255,22 @@ def claim_prescription(
         raise HTTPException(409, "Prescription is not available for pharmacist review")
 
     try:
+        medicines = []
+        for number, source in enumerate(review_data["medicines"], start=1):
+            flags = list(dict.fromkeys(source.get("triage_flags", [])))
+            blind = bool(review_data["is_handwritten"] or source.get("requires_blind_entry") or flags)
+            triage = source.get("adaption_triage") or AdaptionTriage(status="not_recorded", label=None, reason=None)
+            row = {field: source.get(field) for field in ("name", "brand", "catalog_id", "crop_base64")}
+            row.update(row_number=number, requires_blind_entry=blind, triage_flags=flags, adaption_triage=triage)
+            if not blind:
+                row.update({field: source.get(field) for field in ("raw_pattern", "raw_frequency", "food_rule", "duration_days")})
+            medicines.append(row)
         return PharmacistClaimResponse(
             rx_id=str(request.rx_id),
             status="claimed",
             upload_status=review_data["upload_status"],
             is_handwritten=review_data["is_handwritten"],
-            medicines=review_data["medicines"],
+            medicines=medicines,
         )
     except (KeyError, TypeError, ValueError) as error:
         raise HTTPException(503, "Stored prescription review data is incomplete") from error

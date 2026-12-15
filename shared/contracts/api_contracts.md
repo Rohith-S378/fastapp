@@ -63,11 +63,11 @@ Errors use FastAPI's standard response shape:
 
 ## `POST /api/pharmacist/claim`
 
-Validates the claim token issued with the upload response and returns the stored prescription evidence for pharmacist review. The same valid token may retry the request after a network failure; the transition to `pharmacist_claimed` is idempotent.
+Validates the claim token from the upload response and returns prescription evidence for pharmacist review. The reviewer who claimed the prescription may retry with the same token after a network failure.
 
 ### Access
 
-The prototype uses the claim token as a bearer credential. It does not authenticate a pharmacist or verify professional credentials. Do not log or return the token. Production deployment must add pharmacist authentication and authorization.
+Send `Authorization: Bearer <reviewer-key>` in addition to the claim token in the request body. The server maps the key to a reviewer ID through `MAATRA_PHARMACIST_KEYS` and assigns that reviewer to the claim. Deployers provision keys for reviewers whose professional credentials they have verified. Keep both credentials out of logs and responses.
 
 ### Request
 
@@ -77,7 +77,7 @@ The prototype uses the claim token as a bearer credential. It does not authentic
 ```json
 {
   "rx_id": "e27653ad-0123-4cde-8abc-1234567890ab",
-  "claim_token": "token-returned-by-prescription-upload"
+  "claim_token": "use-the-claim-token-returned-by-upload"
 }
 ```
 
@@ -93,36 +93,37 @@ The prototype uses the claim token as a bearer credential. It does not authentic
   "is_handwritten": true,
   "medicines": [
     {
+      "row_number": 1,
       "name": "Dolo 650",
       "brand": "Dolo 650",
-      "strength": "650 mg",
-      "form": "tablet",
-      "raw_pattern": "1-0-1",
-      "raw_frequency": "BD",
-      "raw_instructions": null,
-      "food_rule": "after food",
-      "duration_days": 5,
-      "bounding_boxes": [],
       "catalog_id": "drug_01",
       "crop_base64": "base64-encoded-jpeg-crop",
-      "triage_flags": ["CONFLICT_DETECTED"],
+      "triage_flags": ["CONFLICT_DETECTED", "SECONDARY_CONFLICT_DETECTED"],
+      "adaption_triage": {
+        "status": "classified",
+        "label": "CONFLICT_DETECTED",
+        "reason": "CONTRADICTORY_DIRECTIONS"
+      },
       "requires_blind_entry": true
     }
   ]
 }
 ```
 
-Each medicine row includes the extracted evidence, an optional base64 JPEG crop, deterministic triage flags, and whether the row requires blind entry. The response must not imply approval; pharmacist verification and approval are separate steps.
+Each medicine row includes its original 1-based `row_number`, an optional base64 JPEG crop, safety flags, and whether blind entry is required. Keep that row number when sorting the portal and submitting a review. Clean printed rows include `raw_pattern`, `raw_frequency`, `food_rule`, and `duration_days` and may carry nulls. On blind-entry rows those keys are absent, including when underlying values are null. Free-text OCR instructions are excluded from every claim response.
+
+Every row also has `adaption_triage`. For `classified`, `label` is the actual provider label and `reason` is the provider's reason code or `null` if the model returned only a label or supplied an invalid reason. For `not_configured`, `unavailable`, and `not_recorded` (old uploads), both `label` and `reason` are `null`. Display the classifier result separately from `triage_flags`. A `VALID_IN_SCOPE` classifier result leaves all deterministic flags in effect. The [review schema](pharmacist_review.json) lists the supported reason codes.
 
 ### Error responses
 
 | Status | Meaning |
 | --- | --- |
-| `403 Forbidden` | Claim token is invalid for this prescription. |
+| `401 Unauthorized` | Reviewer key is missing or invalid. |
+| `403 Forbidden` | The claim token is invalid or another reviewer owns the claim. |
 | `404 Not Found` | No prescription exists for the supplied ID. |
 | `409 Conflict` | The prescription is rejected, signed, or otherwise unavailable for claim. |
 | `422 Unprocessable Entity` | Request body, UUID, or token format is invalid. |
-| `503 Service Unavailable` | Claim storage is unavailable or stored review data is incomplete. |
+| `503 Service Unavailable` | Reviewer access or claim storage is unavailable, or stored review data is incomplete. |
 
 Errors use FastAPI's standard `{"detail": "..."}` response shape.
 
@@ -130,6 +131,45 @@ Errors use FastAPI's standard `{"detail": "..."}` response shape.
 
 - `Cache-Control: no-store` because the response contains prescription information and image crops.
 - A successful claim changes `pending_review` to `pharmacist_claimed`.
-- Repeating the request with the same valid token returns the same review evidence.
+- Repeating the request as the same reviewer with the same valid token returns the same review evidence until approval.
 - Rejected prescriptions cannot be claimed.
 - The endpoint does not approve, alter, or sign a medication plan.
+
+## `POST /api/pharmacist/approve`
+
+Send the assigned reviewer's bearer key with the JSON body below. Confirm each original row once and submit its claim `row_number`. The order of the submitted rows can differ from the claim. Times use Asia/Kolkata. If the prescription uses a frequency abbreviation without a numeric dose pattern, each slot needs an explicit pill quantity.
+
+```json
+{
+  "rx_id": "e27653ad-0123-4cde-8abc-1234567890ab",
+  "claim_token": "use-the-claim-token-returned-by-upload",
+  "action": "approved",
+  "medicine_count": 1,
+  "medicines": [
+    {
+      "row_number": 1,
+      "catalog_id": "drug_01",
+      "frequency": "1-0-1",
+      "food_rule": "after_food",
+      "duration_days": 5,
+      "dispensed_quantity": 10,
+      "confirmed": true,
+      "high_risk": false,
+      "slot_anchors": {
+        "morning": {"scheduled_time": "08:30", "grace_minutes": 120},
+        "night": {"scheduled_time": "20:30", "grace_minutes": 120}
+      }
+    }
+  ]
+}
+```
+
+The default `action` is `approved`. The full [request schema](pharmacist_review.json) defines the accepted fields.
+
+Successful approval returns HTTP 200 with `status: "approved"`, `raw_payload`, `signature`, and a `surplus` array. Each surplus entry carries `row_number`, `required`, and `dispensed`. A frequency, duration, or recorded food-rule mismatch, a shortage, or a blocking safety flag returns HTTP 400 with a `detail` message. Mismatch messages identify the affected row without returning the withheld OCR value. The claim stays open for correction and no plan is signed. Invalid request types or missing required fields return HTTP 422. An identical retry by the signing reviewer returns the stored result. A different approval submitted after signing returns HTTP 409.
+
+For rejection or clarification, send the same bearer key and only `rx_id`, `claim_token`, and `action`. Use `"rejected"` or `"needs_clarification"`. Rejection closes the claim and returns HTTP 200 with `{"status":"rejected"}`. Patient status becomes `rejected` with `signed_plan: null`. Clarification returns its own status and keeps the patient in `pending_review` without a plan. The bearer key supplies the audit reviewer ID. The legacy `pharmacist_id` field has no effect on reviewer identity.
+
+## Approved PDFs
+
+`GET /api/rx/{rx_id}/pdf/card` and `GET /api/rx/{rx_id}/pdf/stickers` return `application/pdf` after the server verifies the stored signature. Supply the signing reviewer's bearer key. An unavailable or inaccessible approval returns HTTP 404. Both routes send `Cache-Control: no-store`.

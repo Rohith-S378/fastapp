@@ -13,13 +13,22 @@ const cleanRows = [
   { row_number: 1, brand: 'Dolo 650', catalog_id: 'drug_01', crop_base64: firstCrop.split(',')[1] },
   { row_number: 2, brand: 'Pan-D', catalog_id: 'drug_09', crop_base64: secondCrop.split(',')[1] },
 ];
-let hasApproved = false;
+const demoStatusKey = 'maatra-mock-approved';
+let memoryApproval = false;
+function isApproved() {
+  try { return localStorage.getItem(demoStatusKey) === 'true'; }
+  catch { return memoryApproval; }
+}
+function setApproved(value) {
+  memoryApproval = value;
+  try { localStorage.setItem(demoStatusKey, String(value)); } catch { /* The current tab still works. */ }
+}
 
 export const mockSigningPublicKey = approved.public_key;
 export const mockApprovedPlan = Object.freeze({ raw_payload: approved.raw_payload, signature: approved.signature });
 
 async function download(rxId, path, signal) {
-  if (rxId !== cleanId || !hasApproved) throw new ApiError(404, 'No approved demo prescription was found');
+  if (rxId !== cleanId || !isApproved()) throw new ApiError(404, 'No approved demo prescription was found');
   const response = await fetch(path, { signal });
   if (!response.ok) throw new ApiError(response.status, 'The demo PDF could not be loaded');
   return new Blob([await response.arrayBuffer()], { type: 'application/pdf' });
@@ -30,14 +39,14 @@ export const mockApi = {
     if (consent !== true) throw new ApiError(400, 'Explicit consent is required');
     const isConflict = file?.name === 'rx_conflict_refusal.jpg';
     if (!isConflict && file?.name !== 'rx_clean_pass.jpg') throw new ApiError(422, 'Choose one of the two demo prescription images');
-    if (!isConflict) hasApproved = false;
+    if (!isConflict) setApproved(false);
     const rx_id = isConflict ? conflict.upload_id : cleanId;
     return { rx_id, upload_id: rx_id, claim_token: token, status: isConflict ? conflict.status : 'success',
       extracted_medicines: [], safety_warnings: isConflict ? conflict.safety_warnings : [], requires_pharmacist_review: true };
   },
   async getPrescriptionStatus(rxId) {
     if (![cleanId, conflict.upload_id].includes(rxId)) throw new ApiError(404, 'Unknown demo prescription');
-    return rxId === cleanId && hasApproved ? { status: 'approved', ...mockApprovedPlan } : { status: 'pending_review' };
+    return rxId === cleanId && isApproved() ? { status: 'approved', ...mockApprovedPlan } : { status: 'pending_review' };
   },
   async claimPrescription(credentials) {
     if (credentials.claim_token !== token) throw new ApiError(404, 'Unknown demo claim');
@@ -51,7 +60,15 @@ export const mockApi = {
     if (medicine_count !== 2 || medicines?.length !== 2 || medicines.some((row) => !row.confirmed)) {
       throw new ApiError(422, 'Confirm both demo medicine rows before approval');
     }
-    hasApproved = true;
+    const written = [['1-0-1', 'after_food', 10, 'drug_01'], ['1-0-0', 'before_food', 5, 'drug_09']];
+    for (const [index, [frequency, food, required, drug]] of written.entries()) {
+      const row = medicines.find((item) => item.row_number === index + 1);
+      if (row?.frequency?.replace(/\s/g, '') !== frequency || row.food_rule !== food || row.duration_days !== 5 || row.catalog_id !== drug) {
+        throw new ApiError(400, `Row ${index + 1} does not match the demo prescription`);
+      }
+      if (row.dispensed_quantity < required) throw new ApiError(400, `Row ${index + 1} has fewer pills than required`);
+    }
+    setApproved(true);
     return mockApprovedPlan;
   },
   downloadCard: (rxId, { signal } = {}) => download(rxId, card, signal),
