@@ -61,3 +61,9 @@ class UploadResponse(BaseModel):
     extracted_medicines: list[dict] = Field(default_factory=list, max_length=0)
     safety_warnings: list[str]
     requires_pharmacist_review: bool = True
+
+
+class PrescriptionStatusResponse(BaseModel):
+    rx_id: str
+    status: Literal["pending_review", "rejected", "signed"]
+    signed_plan: dict | None = None

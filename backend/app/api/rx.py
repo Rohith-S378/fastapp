@@ -1,4 +1,6 @@
+import json
 import sqlite3
+from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Request, Response
 from PIL import Image
@@ -8,11 +10,11 @@ from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile
 from starlette.formparsers import MultiPartException, MultiPartParser
 
-from ..db.base import save_upload
+from ..db.base import get_upload_status, save_upload
 from ..extraction.cropper import MAX_IMAGE_BYTES, crop_base64, jpeg_bytes, load_image
 from ..extraction.gemini_client import ExtractionFailed, ExtractionUnavailable, extract_prescription
 from ..safety_gate.validator import validate_medicine
-from ..schemas.prescription import UploadResponse
+from ..schemas.prescription import PrescriptionStatusResponse, UploadResponse
 
 
 router = APIRouter()
@@ -148,3 +150,42 @@ async def upload(request: Request, response: Response) -> UploadResponse:
     result = await run_in_threadpool(assess_upload, data)
     response.headers["Cache-Control"] = "no-store"
     return result
+
+
+@router.get(
+    "/api/rx/{rx_id}/status",
+    response_model=PrescriptionStatusResponse,
+)
+def prescription_status(
+    rx_id: UUID,
+    response: Response,
+) -> PrescriptionStatusResponse:
+    response.headers["Cache-Control"] = "no-store"
+
+    try:
+        result = get_upload_status(str(rx_id))
+    except (sqlite3.Error, ValueError, json.JSONDecodeError) as error:
+        raise HTTPException(503, "Prescription status storage is unavailable") from error
+
+    if result is None:
+        raise HTTPException(404, "Prescription not found")
+
+    stored_status, review_data = result
+    if stored_status in {"pending_review", "rejected"}:
+        return PrescriptionStatusResponse(
+            rx_id=str(rx_id),
+            status=stored_status,
+            signed_plan=None,
+        )
+
+    if stored_status == "signed":
+        signed_plan = review_data.get("signed_plan")
+        if not isinstance(signed_plan, dict):
+            raise HTTPException(503, "Signed prescription plan is unavailable")
+        return PrescriptionStatusResponse(
+            rx_id=str(rx_id),
+            status="signed",
+            signed_plan=signed_plan,
+        )
+
+    raise HTTPException(503, "Prescription has an unsupported workflow status")
