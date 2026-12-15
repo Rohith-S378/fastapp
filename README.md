@@ -18,6 +18,8 @@ npm run dev
 
 Open `/` for the patient language and camera screens or `/pharmacist` for the pharmacist portal. The frontend uses the live API by default. For live reviews, configure reviewer access keys and Ed25519 keys using the [mobile integration guide](docs/mobile-frontend-integration.md). To use synthetic data, set `VITE_USE_MOCKS=true` in `frontend/.env.local` and restart Vite. In mock mode, open either the clean approval or conflict example from the pharmacist claim screen.
 
+The existing patient app uploads a consented photo, presents the claim QR, and polls for a signed routine. The pharmacist can scan the QR or enter the claim manually, check the medicine count and source evidence, and return a verified plan with a patient QR and two PDF downloads. The mock handoff uses a pre-signed sample and sample PDFs. Patient components and the offline dose engine remain under the ownership listed below.
+
 Append `?demo=true` to enable the demo clock. On the patient route in mock mode, choose a language and use the flask icon to load the signed sample routine. Its first dose is one simulated hour away. Use **+1 hour** to reach it. From the frontend directory, run `npm run build` and `npm run preview` to test the production service worker. See the [mobile integration checklist](docs/mobile-frontend-integration.md) for HTTPS, API routing, and Android testing.
 
 ## Team ownership
@@ -104,6 +106,8 @@ See the [shared local and Adaption classifier pipeline](scripts/ai/classifier_pi
 - [x] Define the claim response and pharmacist approval request fields for backend integration.
 - [x] Require the pharmacist to independently count the prescription's medicine lines before unlocking the extracted rows.
 - [x] Review one medicine at a time on mobile, tablet, and desktop, preserving source row numbers, safety flags, and catalogue drafts. See the [pharmacist integration notes](frontend/src/pharmacist/DESIGN.md).
+- [x] Decode evidence for every source row before signing can proceed, preserve drafts on approval errors, and distinguish local confirmation from server verification. The [pharmacist integration notes](frontend/src/pharmacist/DESIGN.md) describe the live dependencies.
+- [x] Refine the pharmacist desktop and mobile review and distinguish demo handoff. Verify clean approval, conflict refusal, return QR, patient navigation, and both mock PDF downloads in the local browser.
 - [x] Hide frequency and duration for handwritten or flagged rows, require blind entry, and block mismatches. Prefill clean printed rows and still require count, quantity, and row confirmation.
 - [x] Compare the dispensed count with the plan total. Block shortages and show an informational note for surplus.
 - [x] Add schedule anchors, grace window, high-risk toggle, and a required confirmation on each row before approval.
