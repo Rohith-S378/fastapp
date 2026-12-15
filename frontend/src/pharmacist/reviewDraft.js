@@ -4,12 +4,15 @@ const initialTimes = { morning: '08:00', afternoon: '13:00', night: '20:00', bed
 const frequencies = { OD: 1, BD: 2, TDS: 3, HS: 1 };
 const foodRules = { ac: 'before_food', 'before food': 'before_food', pc: 'after_food', 'after food': 'after_food', anytime: 'anytime', 'with or without food': 'anytime' };
 
-export function makeDraft(row) {
-  const printedFrequency = row.raw_frequency?.trim().toUpperCase() === 'HS' ? 'HS' : row.raw_pattern || row.raw_frequency || '';
+export function makeDraft(row, blind = row.requires_blind_entry) {
+  let frequency = '';
+  if (!blind) {
+    frequency = row.raw_frequency?.trim().toUpperCase() === 'HS' ? 'HS' : row.raw_pattern || row.raw_frequency || '';
+  }
   return {
-    catalog_id: row.catalog_id ?? '', frequency: row.requires_blind_entry ? '' : printedFrequency,
-    food_rule: row.requires_blind_entry ? '' : (foodRules[row.food_rule?.trim().toLowerCase()] ?? ''),
-    duration_days: row.requires_blind_entry ? '' : (row.duration_days ?? ''), dispensed_quantity: '',
+    catalog_id: row.catalog_id ?? '', frequency,
+    food_rule: blind ? '' : (foodRules[row.food_rule?.trim().toLowerCase()] ?? ''),
+    duration_days: blind ? '' : (row.duration_days ?? ''), dispensed_quantity: '',
     high_risk: false, confirmed: false,
     anchors: Object.fromEntries(slots.map((slot) => [slot, { selected: false, scheduled_time: initialTimes[slot], grace_minutes: 120, quantity: '' }])),
   };
@@ -47,9 +50,10 @@ export function checkDraft(draft, rowNumber) {
   const entered = draft.dispensed_quantity !== '' && Number.isSafeInteger(dispensed) && dispensed >= 0;
   const shortage = required !== null && entered && dispensed < required;
   const surplus = required !== null && entered && dispensed > required;
-  const payload = scheduleValid && required !== null && entered && !shortage && draft.catalog_id && draft.food_rule && draft.confirmed ? {
+  const canConfirm = Boolean(scheduleValid && required !== null && entered && !shortage && draft.catalog_id && draft.food_rule);
+  const payload = canConfirm && draft.confirmed ? {
     row_number: rowNumber, catalog_id: draft.catalog_id, frequency: draft.frequency.trim(), food_rule: draft.food_rule,
     duration_days: duration, dispensed_quantity: dispensed, high_risk: draft.high_risk, confirmed: true, slot_anchors: anchors,
   } : null;
-  return { payload, required, shortage, surplus };
+  return { payload, required, shortage, surplus, canConfirm };
 }

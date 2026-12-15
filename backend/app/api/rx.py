@@ -14,12 +14,13 @@ from ..db.base import claim_upload, get_upload_status, save_upload_with_capabili
 from ..extraction.cropper import MAX_IMAGE_BYTES, crop_base64, jpeg_bytes, load_image
 from ..extraction.gemini_client import ExtractionFailed, ExtractionUnavailable, extract_prescription
 from ..safety_gate.approval import ADVISORY
-from ..safety_gate.validator import secondary_flags, validate_medicine
+from ..safety_gate.validator import secondary_triage, validate_medicine
 from ..schemas.prescription import (
     PharmacistClaimRequest,
     PharmacistClaimResponse,
     PrescriptionStatusResponse,
     UploadResponse,
+    UploadStatus,
 )
 from .auth import reviewer
 
@@ -78,21 +79,36 @@ def assess_upload(data: bytes) -> UploadResponse:
         image = load_image(data)
     except (OSError, ValueError, Image.DecompressionBombError) as error:
         raise HTTPException(422, "Upload a valid JPEG, PNG or WebP prescription image") from error
+    review_flags = []
+    extraction = None
     try:
         extraction = extract_prescription(jpeg_bytes(image))
     except ExtractionUnavailable as error:
         raise HTTPException(503, str(error)) from error
-    except ExtractionFailed as error:
-        raise HTTPException(502, str(error)) from error
-
-    if not extraction.is_prescription or not extraction.medicines:
-        raise HTTPException(422, "No prescription medicine rows were found")
+    except ExtractionFailed:
+        review_flags.append("EXTRACTION_FAILED")
+    if extraction and not extraction.is_prescription:
+        review_flags.append("PRESCRIPTION_NOT_RECOGNIZED")
+    elif extraction and not extraction.medicines:
+        review_flags.append("NO_MEDICINE_ROWS")
 
     rows = []
-    warnings = []
-    for row in extraction.medicines:
+    warnings = review_flags.copy()
+    handwritten = extraction.is_handwritten if extraction else True
+    backend = triage_backend()
+    for row in extraction.medicines if extraction and not review_flags else ():
         catalog_id, flags = validate_medicine(row)
-        flags.extend(secondary_flags(row))
+        triage = AdaptionTriage(status="not_configured", label=None, reason=None)
+        if backend == "adaption":
+            triage = secondary_triage(row)
+            flags.extend(triage.flags)
+        elif backend != "off":
+            classifier_text = " ".join(value for value in (
+                row.form, row.name, row.brand, row.strength, row.raw_pattern, row.raw_frequency,
+                row.raw_instructions, row.food_rule, f"for {row.duration_days} days" if row.duration_days else None,
+            ) if value)
+            flags.extend(triage_secondary(classifier_text))
+
         crop = None
         if len(row.bounding_boxes) == 1:
             try:
@@ -105,21 +121,26 @@ def assess_upload(data: bytes) -> UploadResponse:
             **row.model_dump(),
             "catalog_id": catalog_id,
             "crop_base64": crop,
-            "triage_flags": flags,
-            "requires_blind_entry": extraction.is_handwritten or bool(flags),
+            "triage_flags": list(dict.fromkeys(flags)),
+            "adaption_triage": triage.model_dump(),
+            "requires_blind_entry": handwritten or bool(flags),
         })
         warnings.extend(flags)
 
     blockers = set(warnings) - ADVISORY
-    if blockers & {"CONFLICT_DETECTED", "SECONDARY_CONFLICT_DETECTED"}:
+    status: UploadStatus
+    if review_flags:
+        status = "needs_manual_review"
+    elif blockers & {"CONFLICT_DETECTED", "SECONDARY_CONFLICT_DETECTED"}:
         status = "flagged_conflict"
     elif blockers:
-        status = "rejected_out_of_scope"
+        status = "flagged_out_of_scope"
     else:
         status = "success"
 
-    review = {"is_handwritten": extraction.is_handwritten, "medicines": rows, "upload_status": status}
-    lifecycle = "rejected" if status == "rejected_out_of_scope" else "pending_review"
+    review = {"is_handwritten": handwritten, "medicines": rows, "upload_status": status, "review_flags": review_flags}
+    if review_flags or "MISSING_MEDICINE_CROP" in blockers:
+        review["review_image_base64"] = review_preview_base64(image)
     try:
         rx_id, token, patient_token = save_upload_with_capabilities(lifecycle, review)
     except (sqlite3.Error, ValueError) as error:
@@ -209,7 +230,6 @@ def prescription_status(
 @router.post(
     "/api/pharmacist/claim",
     response_model=PharmacistClaimResponse,
-    response_model_exclude_unset=True,
 )
 def claim_prescription(
     request: PharmacistClaimRequest,
@@ -235,9 +255,11 @@ def claim_prescription(
     try:
         medicines = []
         for number, source in enumerate(review_data["medicines"], start=1):
-            blind = bool(source["requires_blind_entry"] or source.get("triage_flags"))
+            flags = list(dict.fromkeys(source.get("triage_flags", [])))
+            blind = bool(review_data["is_handwritten"] or source.get("requires_blind_entry") or flags)
+            triage = source.get("adaption_triage") or AdaptionTriage(status="not_recorded", label=None, reason=None)
             row = {field: source.get(field) for field in ("name", "brand", "catalog_id", "crop_base64")}
-            row.update(row_number=number, requires_blind_entry=blind, triage_flags=source.get("triage_flags", []))
+            row.update(row_number=number, requires_blind_entry=blind, triage_flags=flags, adaption_triage=triage)
             if not blind:
                 row.update({field: source.get(field) for field in ("raw_pattern", "raw_frequency", "food_rule", "duration_days")})
             medicines.append(row)
@@ -247,6 +269,8 @@ def claim_prescription(
             upload_status=review_data["upload_status"],
             is_handwritten=review_data["is_handwritten"],
             medicines=medicines,
+            review_flags=review_data.get("review_flags", []),
+            review_image_base64=review_data.get("review_image_base64"),
         )
     except (KeyError, TypeError, ValueError) as error:
         raise HTTPException(503, "Stored prescription review data is incomplete") from error

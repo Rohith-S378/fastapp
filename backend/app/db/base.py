@@ -10,7 +10,7 @@ from uuid import uuid4
 from sqlalchemy.orm import DeclarativeBase
 
 from ..safety_gate.approval import json_text, prepare_approval
-from ..schemas.prescription import PharmacistApprovalRequest
+from ..schemas.prescription import PharmacistApprovalRequest, PharmacistReviewDecision
 from .audit import append_audit_log
 from .db_utils import get_db_path
 
@@ -133,12 +133,14 @@ def claim_upload(rx_id: str, claim_token: str, reviewer_id: str) -> tuple[str, d
     return status, review_data
 
 
-def approve_upload(request: PharmacistApprovalRequest, reviewer_id: str) -> dict | None:
+def approve_upload(request: PharmacistApprovalRequest | PharmacistReviewDecision, reviewer_id: str) -> dict | None:
     rx_id = str(request.rx_id)
     claim_hash = hashlib.sha256(request.claim_token.encode("utf-8")).hexdigest()
-    submission = request.model_dump(mode="json", exclude={"claim_token", "action", "pharmacist_id"})
-    submission["medicines"].sort(key=lambda row: row["row_number"])
-    submission_hash = hashlib.sha256(json_text(submission).encode("utf-8")).hexdigest()
+    submission_hash = None
+    if isinstance(request, PharmacistApprovalRequest):
+        submission = request.model_dump(mode="json", exclude={"claim_token", "action", "pharmacist_id"})
+        submission["medicines"].sort(key=lambda row: row["row_number"])
+        submission_hash = hashlib.sha256(json_text(submission).encode("utf-8")).hexdigest()
 
     with closing(sqlite3.connect(get_db_path())) as db, db:
         db.execute("BEGIN IMMEDIATE")

@@ -18,6 +18,8 @@ npm run dev
 
 Open `/` for the patient language and camera screens or `/pharmacist` for the pharmacist portal. The frontend uses the live API by default. For live reviews, configure reviewer access keys and Ed25519 keys using the [mobile integration guide](docs/mobile-frontend-integration.md). To use synthetic data, set `VITE_USE_MOCKS=true` in `frontend/.env.local` and restart Vite. In mock mode, open either the clean approval or conflict example from the pharmacist claim screen.
 
+The existing patient app uploads a consented photo, presents the claim QR, and polls for a signed routine. The pharmacist can scan the QR or enter the claim manually, check the medicine count and source evidence, and return a verified plan with a patient QR and two PDF downloads. The mock handoff uses a pre-signed sample and sample PDFs. Patient components and the offline dose engine remain under the ownership listed below.
+
 Append `?demo=true` to enable the demo clock. On the patient route in mock mode, choose a language and use the flask icon to load the signed sample routine. Its first dose is one simulated hour away. Use **+1 hour** to reach it. From the frontend directory, run `npm run build` and `npm run preview` to test the production service worker. See the [mobile integration checklist](docs/mobile-frontend-integration.md) for HTTPS, API routing, and Android testing.
 
 ## Team ownership
@@ -35,7 +37,7 @@ Append `?demo=true` to enable the demo clock. On the patient route in mock mode,
 In each checkpoint PR, tick the items it delivers in this README. Tick verification items after the corresponding checks pass.
 
 See the [backend dependency handoffs](docs/backend-dependency-handoffs.md) for signing, pharmacist contracts, triage training, and PDF integration.
-See [demo and regression checks](docs/demo-regression.md) for the local Chrome rehearsal and the remaining device and live-service checks.
+See the [shared local and Adaption classifier pipeline](scripts/ai/classifier_pipeline/README.md) for dataset validation, model training, evaluation, and inference commands.
 
 ### Shared foundation
 
@@ -62,14 +64,23 @@ See [demo and regression checks](docs/demo-regression.md) for the local Chrome r
 - [x] Add deterministic checks for notation conflicts, unsupported prescriptions, and drug catalogue matches.
 - [x] Implement consent-gated `POST /api/rx/upload` and store intake records in SQLite.
 - [x] Verify clean, conflicting, and unsupported uploads locally with mocked Gemini.
-- [ ] Verify live Gemini uploads with `rx_clean_pass.jpg` and `rx_conflict_refusal.jpg`.
+- [x] Verify live Gemini uploads with `rx_clean_pass.jpg` and `rx_conflict_refusal.jpg`.
 - [x] Add `GET /api/rx/{rx_id}/status` for pending, rejected, and signed approved plans.
 - [x] Add `POST /api/pharmacist/claim` with token validation, crops, flags, and blind-entry metadata.
+- [x] Give flagged and unreadable uploads a QR for authenticated pharmacist review while keeping blocked plans unsigned.
+- [x] Add `POST /api/pharmacist/approve` with medicine count, blind-entry matching, quantity checks, and row confirmations.
+- [x] Test pharmacist claim, approval, and status APIs with isolated SQLite, including blind-entry redaction, safety and quantity rejections, signing, and retries.
+- [x] Assign medicine identities and audio clips, and integrate Rohith's Ed25519 signer.
+- [x] Record pharmacist approvals in an append-only, hash-chained SQLite audit log with the previous hash, reviewer ID, and review changes.
+- [x] Connect the local LinearSVC baseline as an additive secondary triage signal; deterministic safety blocks remain authoritative.
+- [x] Mount Yogesh's card and sticker PDF routes.
+- [x] Verify stable source row numbers and blind-entry masking, expose per-row Adaption results, and document approval and rejection.
 - [x] Add `POST /api/pharmacist/approve` with medicine count, blind-entry matching, quantity checks, and row confirmations.
 - [x] Assign medicine identities and audio clips, and integrate Rohith's Ed25519 signer.
 - [x] Record pharmacist approvals in an append-only, hash-chained SQLite audit log with the previous hash, reviewer ID, and review changes.
 - [x] Connect Sharvesh's secondary classifier so it can add escalation flags while preserving deterministic blocks.
 - [x] Mount Yogesh's card and sticker PDF routes.
+- [x] Run synthetic release regressions for pattern-only dosing, sticker labels, approval guards, old SQLite databases, and bearer-auth CORS.
 - [ ] Verify the live upload, pharmacist review, approval, and signed plan handoff with the frontend team.
 
 ### Shyam Shivaji J — Patient PWA and offline dose engine
@@ -97,12 +108,16 @@ See [demo and regression checks](docs/demo-regression.md) for the local Chrome r
 - [x] Define the claim response and pharmacist approval request fields for backend integration.
 - [x] Require the pharmacist to independently count the prescription's medicine lines before unlocking the extracted rows.
 - [x] Review one medicine at a time on mobile, tablet, and desktop, preserving source row numbers, safety flags, and catalogue drafts. See the [pharmacist integration notes](frontend/src/pharmacist/DESIGN.md).
+- [x] Decode evidence for every source row before signing can proceed, preserve drafts on approval errors, and distinguish local confirmation from server verification. The [pharmacist integration notes](frontend/src/pharmacist/DESIGN.md) describe the live dependencies.
+- [x] Refine the pharmacist desktop and mobile review and distinguish demo handoff. Verify clean approval, conflict refusal, return QR, patient navigation, and both mock PDF downloads in the local browser.
 - [x] Hide frequency and duration for handwritten or flagged rows, require blind entry, and block mismatches. Prefill clean printed rows and still require count, quantity, and row confirmation.
 - [x] Compare the dispensed count with the plan total. Block shortages and show an informational note for surplus.
 - [x] Add schedule anchors, grace window, high-risk toggle, and a required confirmation on each row before approval.
 - [x] Show the signed state, return QR, and card and sticker downloads after approval.
 - [x] Prepare the reproducible 1,500-entry Adaption dataset with 1,200 synthetic training and 300 held-out examples, including OCR-like formatting and deliberate contradictions.
 - [x] Expose the escalation-only `triage_secondary(text)` interface and add the Adaption training and evaluation commands.
+- [x] Add shared JSONL validation and provider adapters for local LinearSVC and hosted Adaption inference.
+- [x] Train and evaluate the local TF-IDF + LinearSVC baseline with grouped training-only CV and held-out reports.
 - [ ] Run Adaption fine-tuning and held-out evaluation. Record missed conflicts and the Rule-of-Three bound.
 
 ### Yogesh Kumar — PDF outputs, demo prescriptions, and QA

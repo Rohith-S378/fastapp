@@ -28,7 +28,7 @@ Serve the resulting checkpoint behind a Chat Completions endpoint. Set `ADAPTION
 python -m scripts.ai.maatra_triage evaluate .venv/maatra-triage/held-out.csv
 ```
 
-`triage_secondary(text)` accepts one redacted medicine line and returns only additional flags. Append those flags to the deterministic gate's existing result. An empty result has no effect. The evaluator reports actual and missed conflicts. It reports `3 / actual_conflicts` only when zero conflict cases were missed. This bound describes the synthetic holdout and cannot establish clinical performance.
+`classify_secondary(text)` accepts one redacted medicine line and requests a model label and an allowlisted reason code. The stored result is returned per row as `adaption_triage` in the pharmacist claim. Older label-only models still contribute their actual label and report a null reason. `triage_secondary(text)` exposes the same additive flags to callers that only need flags. The evaluator reports actual and missed conflicts. It reports `3 / actual_conflicts` only when zero conflict cases were missed. This bound describes the synthetic holdout and cannot establish clinical performance.
 
 ## Yogesh's demo images and PDF exports
 
@@ -37,3 +37,11 @@ The two JPEGs under [assets/sample_rx](../assets/sample_rx) are labelled synthet
 FastAPI mounts the [print router](../backend/print/routes.py) at `/api/rx/{rx_id}/pdf/card` and `/api/rx/{rx_id}/pdf/stickers`. The loader checks the signing reviewer and stored signature before rendering either PDF. It looks up brand and strength from each signed medicine's catalogue ID for the sticker backing labels.
 
 The card uses the existing vector pictograms, preserves the separate night and bedtime slots, and renders no words or numerals. The sticker sheet uses the same plan identities and places medicine names and strengths in the backing band below the cut line.
+
+## Pharmacist release verification
+
+Use the backend from [PR #16](https://github.com/shyamdotexe/MAATRA/pull/16) or later. It restores PR #14's approval rules, reviewer authentication, and signed-plan and PDF handling while retaining rejection and clarification. The targeted checks run with `python -m unittest backend.tests.test_priority1_wiring -v`. They use synthetic rows and isolated SQLite databases.
+
+The original SQLite schema can run the restored backend without adding the three columns introduced by PR #15. Existing PR #15 columns and audit records are preserved. An older `approved` record from the alternate router is served as `pending_review` until a reviewer claims and approves it through the restored flow. The backend issues PDFs only for a verified, reviewer-bound approval.
+
+For split-origin deployments, use the frontend's exact origin in `CORS_ORIGINS`. Confirm browser preflight permits `Authorization` and, after deployment, repeat the synthetic upload, pharmacist review, signed patient handoff, and sticker export against that environment. [FastAPI CORS configuration](https://fastapi.tiangolo.com/tutorial/cors/)

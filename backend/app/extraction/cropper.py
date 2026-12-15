@@ -27,6 +27,12 @@ def jpeg_bytes(image: Image.Image) -> bytes:
         return output.getvalue()
 
 
+def review_preview_base64(image: Image.Image) -> str:
+    with image.copy() as preview:
+        preview.thumbnail((1600, 1600))
+        return b64encode(jpeg_bytes(preview)).decode("ascii")
+
+
 def crop_base64(image: Image.Image, box: BoundingBox) -> str:
     if box.xmin >= box.xmax or box.ymin >= box.ymax:
         raise ValueError("Bounding box has zero or negative area")
