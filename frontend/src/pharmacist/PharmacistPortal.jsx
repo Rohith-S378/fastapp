@@ -6,6 +6,7 @@ import ReviewTriagePage from './pages/ReviewTriagePage.jsx';
 import SignedReviewPage from './pages/SignedReviewPage.jsx';
 import { claimDemo, demoCredentials } from './demoClaim.js';
 import { verifyPlan } from '../shared/verifyPlan.js';
+import { claimCredentials } from './claimCredentials.js';
 import './portal.css';
 
 export default function PharmacistPortal({ claimPrescription = claimDemo, isDemo = claimPrescription === claimDemo,
@@ -14,8 +15,9 @@ export default function PharmacistPortal({ claimPrescription = claimDemo, isDemo
   const { review, count, signed, rejected } = session ?? {};
   const main = useRef(null);
   const startedClaim = useRef(false);
-  const flagged = review && ['flagged_conflict', 'flagged_out_of_scope', 'needs_manual_review'].includes(review.upload_status);
-  const step = review ? (signed ? 'signed' : rejected ? 'rejected' : count || flagged || !review.medicines.length ? 'review' : 'count') : 'claim';
+  const handoff = claimCredentials(new URLSearchParams(window.location.search).get('rx_id'),
+    new URLSearchParams(window.location.search).get('claim_token'));
+  const step = review ? (signed ? 'signed' : count ? 'review' : 'count') : 'claim';
 
   useEffect(() => {
     if (review) startedClaim.current = true;
@@ -92,8 +94,8 @@ export default function PharmacistPortal({ claimPrescription = claimDemo, isDemo
           {isDemo && <span className="preview-label">Demo mode</span>}
         </div>
       </header>
-      <main className={`portal-main${step === 'review' ? ' portal-main-review' : ''}`} ref={main}>
-        {step === 'claim' && <ClaimPage onClaim={openReview} demoCredentials={isDemo ? demoCredentials : null}
+      <main className="portal-main" ref={main}>
+        {step === 'claim' && <ClaimPage onClaim={openReview} initialCredentials={handoff} demoCredentials={isDemo ? demoCredentials : null}
           cleanDemoCredentials={isDemo && approvePrescription ? { rx_id: 'rx_upload_clean_001', claim_token: demoCredentials.claim_token } : null}
           requireAccessKey={!isDemo} />}
         {step === 'count' && (

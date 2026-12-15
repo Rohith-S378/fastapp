@@ -13,7 +13,9 @@ export default function PendingQRScreen({ result, onStatus, onBack, onSpeak }) {
     let active = true;
     const credentials = claimCredentials(result.rx_id, result.claim_token);
     if (credentials) {
-      QRCode.toDataURL(JSON.stringify(credentials), { errorCorrectionLevel: 'M', margin: 4, width: 420 })
+      const handoff = new URL('/pharmacist', window.location.origin);
+      handoff.search = new URLSearchParams(credentials).toString();
+      QRCode.toDataURL(handoff.toString(), { errorCorrectionLevel: 'M', margin: 4, width: 420 })
         .then((image) => { if (active) setQr(image); }).catch(() => { if (active) setQr(null); });
     }
     return () => { active = false; };
@@ -24,7 +26,7 @@ export default function PendingQRScreen({ result, onStatus, onBack, onSpeak }) {
     let timer;
     async function poll() {
       try {
-        const status = await api.getPrescriptionStatus(result.rx_id, { signal: controller.signal });
+        const status = await api.getPrescriptionStatus(result.rx_id, result.patient_token, { signal: controller.signal });
         if (controller.signal.aborted) return;
         setOffline(false);
         if (['signed', 'approved', 'rejected', 'stopped'].includes(status.status)) { handleStatus.current(status); return; }

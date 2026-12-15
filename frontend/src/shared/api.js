@@ -10,8 +10,9 @@ const live = {
     form.append('consent', String(consent));
     return request('/api/rx/upload', { form, signal });
   },
-  getPrescriptionStatus(rxId, { signal } = {}) {
-    return request(`/api/rx/${encodeURIComponent(rxId)}/status`, { signal });
+  getPrescriptionStatus(rxId, patientToken, { signal } = {}) {
+    const query = new URLSearchParams({ patient_token: patientToken });
+    return request(`/api/rx/${encodeURIComponent(rxId)}/status?${query}`, { signal });
   },
   claimPrescription(body, { signal, reviewerKey } = {}) {
     return request('/api/pharmacist/claim', { body, signal, reviewerKey });

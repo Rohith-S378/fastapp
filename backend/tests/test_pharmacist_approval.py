@@ -11,8 +11,8 @@ from unittest.mock import patch
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from fastapi.testclient import TestClient
 
-from backend.app.db.base import save_upload
-from backend.app.extraction.gemini_client import ExtractionFailed
+from backend.app.db.audit import verify_audit_chain
+from backend.app.db.base import save_upload_with_capabilities
 from backend.app.schemas.prescription import ApprovalRow, GeminiRxExtraction, MedicineExtraction
 from backend.app.safety_gate.approval import ApprovalError, approved_slots, json_text
 from backend.crypto.signer import generate_keypair
@@ -39,19 +39,19 @@ class ApprovalWorkflowTest(unittest.TestCase):
         self.addCleanup(self.client.close)
 
     def seed(self, *, blind=True, flags=()):
-        rx_id, claim_token = save_upload("pending_review", {
+        rx_id, claim_token, patient_token = save_upload_with_capabilities("pending_review", {
             "is_handwritten": blind, "upload_status": "success", "medicines": [{
                 "brand": "Dolo 650", "strength": "650 mg", "form": "tablet", "raw_pattern": "1-0-1",
                 "raw_frequency": "BD", "duration_days": 5, "food_rule": "PC", "catalog_id": "drug_01",
                 "triage_flags": list(flags), "requires_blind_entry": blind, "crop_base64": "synthetic-crop",
             }],
         })
-        claim = {"rx_id": rx_id, "claim_token": claim_token}
+        claim = {"rx_id": rx_id, "claim_token": claim_token, "patient_token": patient_token}
         row = {"row_number": 1, "catalog_id": "drug_01", "frequency": "1-0-1", "food_rule": "after_food",
                "duration_days": 5, "dispensed_quantity": 10, "confirmed": True, "high_risk": False,
                "slot_anchors": {"morning": {"scheduled_time": "08:30", "grace_minutes": 120},
                                 "night": {"scheduled_time": "20:30", "grace_minutes": 120}}}
-        return claim, {**claim, "medicine_count": 1, "medicines": [row]}
+        return claim, {"rx_id": rx_id, "claim_token": claim_token, "medicine_count": 1, "medicines": [row]}
 
     def test_owner_blind_gate_signed_plan_and_audit(self):
         claim, payload = self.seed()
@@ -77,7 +77,7 @@ class ApprovalWorkflowTest(unittest.TestCase):
         again = self.client.post("/api/pharmacist/approve", json=payload, headers=self.headers)
         self.assertEqual(again.json(), result)
         rx = claim["rx_id"]
-        self.assertEqual(self.client.get(f"/api/rx/{rx}/status").json()["signed_plan"]["signature"], result["signature"])
+        self.assertEqual(self.client.get(f"/api/rx/{rx}/status?patient_token={claim['patient_token']}").json()["signed_plan"]["signature"], result["signature"])
         for kind in ("card", "stickers"):
             url = f"/api/rx/{rx}/pdf/{kind}"
             pdf = self.client.get(url, headers=self.headers)
@@ -87,7 +87,7 @@ class ApprovalWorkflowTest(unittest.TestCase):
         with closing(sqlite3.connect(self.path)) as db:
             rows = db.execute("SELECT rx_id, reviewer_id, created_at, diff_json, prev_hash, entry_hash FROM audit_logs").fetchall()
             self.assertEqual(len(rows), 1)
-            self.assertEqual(rows[0][5], hashlib.sha256(json_text(rows[0][:5]).encode()).hexdigest())
+            self.assertTrue(verify_audit_chain())
             with self.assertRaises(sqlite3.IntegrityError):
                 db.execute("DELETE FROM audit_logs")
         next_claim, next_payload = self.seed()

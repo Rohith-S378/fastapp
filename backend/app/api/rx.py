@@ -10,10 +10,8 @@ from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile
 from starlette.formparsers import MultiPartException, MultiPartParser
 
-from scripts.ai.triage_secondary import AdaptionTriage, triage_backend, triage_secondary
-
-from ..db.base import claim_upload, get_upload_status, save_upload
-from ..extraction.cropper import MAX_IMAGE_BYTES, crop_base64, jpeg_bytes, load_image, review_preview_base64
+from ..db.base import claim_upload, get_upload_status, save_upload_with_capabilities
+from ..extraction.cropper import MAX_IMAGE_BYTES, crop_base64, jpeg_bytes, load_image
 from ..extraction.gemini_client import ExtractionFailed, ExtractionUnavailable, extract_prescription
 from ..safety_gate.approval import ADVISORY
 from ..safety_gate.validator import secondary_triage, validate_medicine
@@ -144,13 +142,14 @@ def assess_upload(data: bytes) -> UploadResponse:
     if review_flags or "MISSING_MEDICINE_CROP" in blockers:
         review["review_image_base64"] = review_preview_base64(image)
     try:
-        rx_id, token = save_upload("pending_review", review)
+        rx_id, token, patient_token = save_upload_with_capabilities(lifecycle, review)
     except (sqlite3.Error, ValueError) as error:
         raise HTTPException(503, "Prescription review storage is unavailable") from error
     return UploadResponse(
         rx_id=rx_id,
         upload_id=rx_id,
         claim_token=token,
+        patient_token=patient_token,
         status=status,
         safety_warnings=list(dict.fromkeys(warnings)),
     )
@@ -190,12 +189,15 @@ async def upload(request: Request, response: Response) -> UploadResponse:
 )
 def prescription_status(
     rx_id: UUID,
+    patient_token: str,
     response: Response,
 ) -> PrescriptionStatusResponse:
     response.headers["Cache-Control"] = "no-store"
 
     try:
-        result = get_upload_status(str(rx_id))
+        result = get_upload_status(str(rx_id), patient_token, require_patient_token=True)
+    except PermissionError as error:
+        raise HTTPException(404, "Prescription not found") from error
     except (sqlite3.Error, ValueError, json.JSONDecodeError) as error:
         raise HTTPException(503, "Prescription status storage is unavailable") from error
 

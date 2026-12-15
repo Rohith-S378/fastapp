@@ -3,9 +3,10 @@ import { ArrowRight, FlaskConical, QrCode, X } from 'lucide-react';
 import ClaimScanner from '../components/ClaimScanner.jsx';
 import { claimCredentials, parseClaimQr } from '../claimCredentials.js';
 
-export default function ClaimPage({ onClaim, demoCredentials, cleanDemoCredentials, requireAccessKey }) {
-  const [rxId, setRxId] = useState('');
-  const [token, setToken] = useState('');
+export default function ClaimPage({ onClaim, initialCredentials, demoCredentials, cleanDemoCredentials, requireAccessKey }) {
+  const [rxId, setRxId] = useState(initialCredentials?.rx_id ?? '');
+  const [token, setToken] = useState(initialCredentials?.claim_token ?? '');
+  const [reviewerKey, setReviewerKey] = useState('');
   const [scanning, setScanning] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
@@ -56,6 +57,7 @@ export default function ClaimPage({ onClaim, demoCredentials, cleanDemoCredentia
       <header className="page-heading claim-heading">
         <h1 id="claim-title" tabIndex={-1}>Claim prescription</h1>
         <p>Scan the patient’s claim QR or enter the prescription ID and claim token.</p>
+        {initialCredentials && <p className="inline-notice" role="status">Claim details loaded from the QR handoff. Enter your access key to continue.</p>}
       </header>
       <div className="claim-panel">
         <div className="scanner-section">

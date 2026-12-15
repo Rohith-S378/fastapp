@@ -34,6 +34,10 @@ async def prevent_status_caching(request, call_next):
         request.url.path.startswith("/api/rx/") and request.url.path.endswith("/status")
     ) or request.url.path.startswith("/api/pharmacist/") or "/pdf/" in request.url.path:
         response.headers["Cache-Control"] = "no-store"
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("Referrer-Policy", "no-referrer")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")
     return response
 
 
