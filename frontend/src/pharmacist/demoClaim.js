@@ -10,16 +10,14 @@ export async function claimDemo({ rx_id, claim_token }) {
     throw new Error('Unknown demo claim');
   }
 
-  // The upload mock contains plan-style entries. Add synthetic claim evidence for the portal preview.
-  const [first, second] = mock.extracted_medicines;
   return {
     rx_id,
     medicines: [
-      { ...first, brand: 'Dolo 650', crop_base64: conflictCrop.split(',')[1],
+      { row_number: 1, brand: 'Dolo 650', crop_base64: conflictCrop.split(',')[1],
         triage_flags: ['CONFLICT_DETECTED', 'UNVERIFIED_SCHEDULE'], requires_blind_entry: true },
-      { ...second, brand: 'Pan-D', crop_base64: capsuleCrop.split(',')[1],
+      { row_number: 2, brand: 'Pan-D', crop_base64: capsuleCrop.split(',')[1],
         triage_flags: [], requires_blind_entry: true },
-      { brand: 'Benadryl Syrup', crop_base64: syrupCrop.split(',')[1],
+      { row_number: 3, brand: 'Benadryl Syrup', crop_base64: syrupCrop.split(',')[1],
         triage_flags: ['OUT_OF_SCOPE_SYRUP'], requires_blind_entry: true },
     ],
   };
