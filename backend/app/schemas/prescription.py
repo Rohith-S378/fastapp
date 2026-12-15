@@ -64,7 +64,7 @@ class UploadResponse(BaseModel):
     upload_id: str
     claim_token: str
     patient_token: str
-    status: Literal["success", "flagged_conflict", "rejected_out_of_scope"]
+    status: UploadStatus
     extracted_medicines: list[dict] = Field(default_factory=list, max_length=0)
     safety_warnings: list[str]
     requires_pharmacist_review: bool = True

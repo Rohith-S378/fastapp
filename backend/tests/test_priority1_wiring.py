@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 
 from backend.app.db.audit import get_audit_logs_for_rx, init_audit_table, verify_audit_chain
 from backend.app.db.base import save_upload_with_capabilities
-from backend.crypto.signer import generate_keypair
+from backend.crypto.signer import generate_keypair, sign_raw_payload
 from backend.main import app
 from backend.print.sticker_generator import generate_stickers
 
@@ -35,20 +35,35 @@ class MergedWorkflowTest(unittest.TestCase):
         self.other = {"Authorization": f"Bearer {'b' * 32}"}
         self.client = TestClient(app)
         self.addCleanup(self.client.close)
+        self.patient_tokens = {}
 
-    def seed(self, *, status="pending_review", flags=()):
-        rx_id, token, patient_token = save_upload_with_capabilities(status, {"upload_status": "success", "is_handwritten": True, "medicines": [{
+    def seed(self, *, status="pending_review", flags=(), two_rows=False):
+        source = [{
             "brand": "Dolo 650", "form": "tablet", "food_rule": "PC", "raw_pattern": "1-0-1",
             "raw_frequency": None,
             "duration_days": 5, "catalog_id": "drug_01", "crop_base64": "synthetic-crop",
             "requires_blind_entry": True, "triage_flags": list(flags),
-        }]})
-        claim = {"rx_id": rx_id, "claim_token": token, "patient_token": patient_token}
+        }]
+        if two_rows:
+            source.append({**source[0], "brand": "Pan-D", "form": "capsule", "food_rule": "AC",
+                           "raw_pattern": "1-0-0", "catalog_id": "drug_09", "triage_flags": []})
+        rx_id, token, patient_token = save_upload_with_capabilities(
+            status, {"upload_status": "success", "is_handwritten": True, "medicines": source},
+        )
+        self.patient_tokens[rx_id] = patient_token
+        claim = {"rx_id": rx_id, "claim_token": token}
         row = {"row_number": 1, "catalog_id": "drug_01", "frequency": "1-0-1", "food_rule": "after_food",
                "duration_days": 5, "dispensed_quantity": 10, "confirmed": True, "high_risk": False,
                "slot_anchors": {"morning": {"scheduled_time": "08:00", "grace_minutes": 120},
                                 "night": {"scheduled_time": "20:00", "grace_minutes": 120}}}
-        return claim, {"rx_id": rx_id, "claim_token": token, "medicine_count": 1, "medicines": [row]}
+        rows = [row]
+        if two_rows:
+            rows.append({**row, "row_number": 2, "catalog_id": "drug_09", "frequency": "1-0-0", "food_rule": "before_food",
+                         "dispensed_quantity": 5, "slot_anchors": {"morning": row["slot_anchors"]["morning"]}})
+        return claim, {**claim, "medicine_count": len(rows), "medicines": rows}
+
+    def status(self, rx_id):
+        return self.client.get(f"/api/rx/{rx_id}/status", params={"patient_token": self.patient_tokens[rx_id]})
 
     def test_conflict_cannot_be_signed_and_rejection_is_audited(self):
         claim, body = self.seed(flags=("CONFLICT_DETECTED",))
@@ -58,9 +73,9 @@ class MergedWorkflowTest(unittest.TestCase):
         self.assertEqual(self.client.post("/api/pharmacist/approve", json=decision).status_code, 401)
         result = self.client.post("/api/pharmacist/approve", headers=self.headers, json=decision)
         self.assertEqual(result.json(), {"status": "rejected"})
-        status = self.client.get(f"/api/rx/{claim['rx_id']}/status?patient_token={claim['patient_token']}").json()
+        status = self.status(claim["rx_id"]).json()
         self.assertEqual((status["status"], status["signed_plan"]), ("rejected", None))
-        self.assertEqual(self.client.post("/api/pharmacist/approve", headers=self.headers, json=body).status_code, 409)
+        self.assertEqual(self.client.post("/api/pharmacist/approve", headers=self.headers, json=body).status_code, 403)
         logs = get_audit_logs_for_rx(claim["rx_id"])
         self.assertEqual([(row["reviewer_id"], row["review_changes"]["action"]) for row in logs], [("reviewer", "rejected")])
         self.assertTrue(verify_audit_chain())
@@ -70,7 +85,7 @@ class MergedWorkflowTest(unittest.TestCase):
         url = f"/api/rx/{claim['rx_id']}/status"
         self.assertEqual(self.client.get(url).status_code, 422)
         self.assertEqual(self.client.get(f"{url}?patient_token={'x' * 43}").status_code, 404)
-        self.assertEqual(self.client.get(f"{url}?patient_token={claim['patient_token']}").status_code, 200)
+        self.assertEqual(self.status(claim["rx_id"]).status_code, 200)
 
     def test_expired_claim_capability_is_rejected(self):
         claim, _body = self.seed()
@@ -101,11 +116,11 @@ class MergedWorkflowTest(unittest.TestCase):
                 review_changes_json, plan_hash, prev_hash, entry_hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                        (*entry.values(), previous_hash))
         url = f"/api/rx/{claim['rx_id']}"
-        self.assertEqual(self.client.get(f"{url}/status?patient_token={claim['patient_token']}").json()["status"], "pending_review")
+        self.assertEqual(self.status(claim["rx_id"]).json()["status"], "pending_review")
         self.assertEqual(self.client.get(f"{url}/pdf/card", headers=self.headers).status_code, 404)
         self.assertEqual(self.client.post("/api/pharmacist/claim", headers=self.headers, json=claim).status_code, 200)
         self.assertEqual(self.client.post("/api/pharmacist/approve", headers=self.headers, json=body).status_code, 200)
-        self.assertEqual(self.client.get(f"{url}/status?patient_token={claim['patient_token']}").json()["status"], "signed")
+        self.assertEqual(self.status(claim["rx_id"]).json()["status"], "signed")
         with closing(sqlite3.connect(self.path)) as db:
             self.assertEqual(db.execute("SELECT raw_payload, signature FROM prescriptions").fetchone(),
                              (legacy_payload, legacy_signature))
@@ -119,7 +134,7 @@ class MergedWorkflowTest(unittest.TestCase):
         self.assertEqual(self.client.post("/api/pharmacist/claim", headers=self.headers, json=claim).status_code, 200)
         result = self.client.post("/api/pharmacist/approve", headers=self.headers, json={**body, "action": "needs_clarification"})
         self.assertEqual(result.json(), {"status": "needs_clarification"})
-        status = self.client.get(f"/api/rx/{claim['rx_id']}/status?patient_token={claim['patient_token']}").json()
+        status = self.status(claim["rx_id"]).json()
         self.assertEqual((status["status"], status["signed_plan"]), ("pending_review", None))
 
     def test_pattern_only_blind_approval_and_two_sticker_labels_on_original_sqlite_schema(self):
@@ -143,7 +158,7 @@ class MergedWorkflowTest(unittest.TestCase):
         self.assertEqual(by_catalogue, {"drug_01": [("morning", 1), ("night", 1)], "drug_09": [("morning", 1)]})
         self.assertEqual(self.client.post(approve, headers=self.headers, json=body).json(), envelope)
         changed = {**body, "medicines": [{**morning_and_night, "dispensed_quantity": 11}, morning]}
-        self.assertEqual(self.client.post(approve, headers=self.headers, json=changed).status_code, 409)
+        self.assertEqual(self.client.post(approve, headers=self.headers, json=changed).status_code, 403)
         self.assertEqual(len(get_audit_logs_for_rx(claim["rx_id"])), 1)
 
         self.assertEqual(self.client.get(stickers_url, headers=self.other).status_code, 404)
@@ -176,7 +191,7 @@ class MergedWorkflowTest(unittest.TestCase):
                 self.assertEqual(self.client.post("/api/pharmacist/claim", json=flagged, headers=self.headers).status_code, 200)
                 response = self.client.post("/api/pharmacist/approve", json=flagged_body, headers=self.headers)
                 self.assertEqual(response.status_code, 400, response.text)
-                status = self.client.get(f"/api/rx/{flagged['rx_id']}/status").json()
+                status = self.status(flagged["rx_id"]).json()
                 self.assertEqual((status["status"], status["signed_plan"]), ("pending_review", None))
 
     def test_cors_accepts_authorization_preflight_for_pharmacist_requests(self):

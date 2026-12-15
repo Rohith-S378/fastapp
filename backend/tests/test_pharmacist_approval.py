@@ -13,6 +13,7 @@ from fastapi.testclient import TestClient
 
 from backend.app.db.audit import verify_audit_chain
 from backend.app.db.base import save_upload_with_capabilities
+from backend.app.extraction.gemini_client import ExtractionFailed
 from backend.app.schemas.prescription import ApprovalRow, GeminiRxExtraction, MedicineExtraction
 from backend.app.safety_gate.approval import ApprovalError, approved_slots, json_text
 from backend.crypto.signer import generate_keypair
@@ -37,6 +38,7 @@ class ApprovalWorkflowTest(unittest.TestCase):
         self.addCleanup(environment.stop)
         self.client = TestClient(app)
         self.addCleanup(self.client.close)
+        self.patient_tokens = {}
 
     def seed(self, *, blind=True, flags=()):
         rx_id, claim_token, patient_token = save_upload_with_capabilities("pending_review", {
@@ -46,12 +48,16 @@ class ApprovalWorkflowTest(unittest.TestCase):
                 "triage_flags": list(flags), "requires_blind_entry": blind, "crop_base64": "synthetic-crop",
             }],
         })
-        claim = {"rx_id": rx_id, "claim_token": claim_token, "patient_token": patient_token}
+        self.patient_tokens[rx_id] = patient_token
+        claim = {"rx_id": rx_id, "claim_token": claim_token}
         row = {"row_number": 1, "catalog_id": "drug_01", "frequency": "1-0-1", "food_rule": "after_food",
                "duration_days": 5, "dispensed_quantity": 10, "confirmed": True, "high_risk": False,
                "slot_anchors": {"morning": {"scheduled_time": "08:30", "grace_minutes": 120},
                                 "night": {"scheduled_time": "20:30", "grace_minutes": 120}}}
         return claim, {"rx_id": rx_id, "claim_token": claim_token, "medicine_count": 1, "medicines": [row]}
+
+    def status(self, rx_id):
+        return self.client.get(f"/api/rx/{rx_id}/status", params={"patient_token": self.patient_tokens[rx_id]}).json()
 
     def test_owner_blind_gate_signed_plan_and_audit(self):
         claim, payload = self.seed()
@@ -67,7 +73,7 @@ class ApprovalWorkflowTest(unittest.TestCase):
             rejected = {**payload, "medicines": [{**payload["medicines"][0], **patch_row}]}
             self.assertEqual(self.client.post("/api/pharmacist/approve", json=rejected, headers=self.headers).status_code, 400)
         self.assertEqual(self.client.post("/api/pharmacist/approve", json={**payload, "medicine_count": 2}, headers=self.headers).status_code, 400)
-        self.assertEqual(self.client.get(f"/api/rx/{claim['rx_id']}/status").json()["signed_plan"], None)
+        self.assertIsNone(self.status(claim["rx_id"])["signed_plan"])
         payload["medicines"][0]["dispensed_quantity"] = 11
         approved = self.client.post("/api/pharmacist/approve", json=payload, headers=self.headers)
         self.assertEqual(approved.status_code, 200, approved.text)
@@ -77,7 +83,7 @@ class ApprovalWorkflowTest(unittest.TestCase):
         again = self.client.post("/api/pharmacist/approve", json=payload, headers=self.headers)
         self.assertEqual(again.json(), result)
         rx = claim["rx_id"]
-        self.assertEqual(self.client.get(f"/api/rx/{rx}/status?patient_token={claim['patient_token']}").json()["signed_plan"]["signature"], result["signature"])
+        self.assertEqual(self.status(rx)["signed_plan"]["signature"], result["signature"])
         for kind in ("card", "stickers"):
             url = f"/api/rx/{rx}/pdf/{kind}"
             pdf = self.client.get(url, headers=self.headers)
@@ -143,9 +149,9 @@ class ApprovalWorkflowTest(unittest.TestCase):
                 self.assertEqual(upload.status_code, 200, upload.text)
                 self.assertEqual(upload.json()["status"], state)
                 claim = {name: upload.json()[name] for name in ("rx_id", "claim_token")}
-                status_url = f"/api/rx/{claim['rx_id']}/status"
+                self.patient_tokens[claim["rx_id"]] = upload.json()["patient_token"]
                 self.assertIsNone(upload.json().get("review_image_base64"))
-                self.assertEqual(self.client.get(status_url).json()["status"], "pending_review")
+                self.assertEqual(self.status(claim["rx_id"])["status"], "pending_review")
                 self.assertEqual(self.client.post("/api/pharmacist/claim", json=claim).status_code, 401)
                 review = self.client.post("/api/pharmacist/claim", json=claim, headers=self.headers).json()
                 if state == "flagged_out_of_scope":
@@ -162,8 +168,9 @@ class ApprovalWorkflowTest(unittest.TestCase):
                 self.assertEqual(approval.status_code, 400, approval.text)
                 declined = self.client.post("/api/pharmacist/approve", json={**claim, "action": "rejected"}, headers=self.headers)
                 self.assertEqual(declined.json(), {"status": "rejected"})
-                self.assertIsNone(self.client.get(status_url).json()["signed_plan"])
-                self.assertEqual(self.client.get(status_url).json()["status"], "rejected")
+                status = self.status(claim["rx_id"])
+                self.assertIsNone(status["signed_plan"])
+                self.assertEqual(status["status"], "rejected")
 
     def test_claim_keeps_source_order_and_returns_real_adaption_output(self):
         crop = [{"xmin": 100, "ymin": 100, "xmax": 700, "ymax": 300}]
