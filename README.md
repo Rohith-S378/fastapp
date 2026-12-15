@@ -20,6 +20,8 @@ Open `/` for the patient language and camera screens or `/pharmacist` for the ph
 
 The existing patient app uploads a consented photo, presents the claim QR, and polls for a signed routine. The pharmacist can scan the QR or enter the claim manually, check the medicine count and source evidence, and return a verified plan with a patient QR and two PDF downloads. The mock handoff uses a pre-signed sample and sample PDFs. Patient components and the offline dose engine remain under the ownership listed below.
 
+Run `npm test` for the frontend unit tests. For the browser regression, install Chromium with `npx playwright install chromium`, build in mock mode, and serve it with `npm run preview -- --port 4331`. Run `npm run test:browser` in a second terminal. Set `MAATRA_QA_SCREENSHOTS` to save screenshots. See the [pharmacist verification notes](frontend/src/pharmacist/DESIGN.md#verification) for coverage and remaining device checks.
+
 Append `?demo=true` to enable the demo clock. On the patient route in mock mode, choose a language and use the flask icon to load the signed sample routine. Its first dose is one simulated hour away. Use **+1 hour** to reach it. From the frontend directory, run `npm run build` and `npm run preview` to test the production service worker. See the [mobile integration checklist](docs/mobile-frontend-integration.md) for HTTPS, API routing, and Android testing.
 
 ## Team ownership

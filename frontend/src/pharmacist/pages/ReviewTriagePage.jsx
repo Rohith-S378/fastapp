@@ -92,6 +92,7 @@ export default function ReviewTriagePage({ review, countVerified, onApprove, onR
   const [evidence, setEvidence] = useState({});
   const [error, setError] = useState('');
   const [pending, setPending] = useState('');
+  const submitting = useRef(false);
   const heading = useRef(null);
   const errorAlert = useRef(null);
   const crops = useMemo(() => new Map(review.medicines.map((row) => [row.row_number, jpegSource(row.crop_base64)])), [review.medicines]);
@@ -107,13 +108,14 @@ export default function ReviewTriagePage({ review, countVerified, onApprove, onR
     const status = crops.get(item.row_number) ? (evidence[item.row_number] ?? 'loading') : 'unavailable';
     const blocked = item.triage_flags.some(isBlockingFlag) || status === 'unavailable';
     const check = checkDraft(drafts[item.row_number], item.row_number);
-    return { ...check, status, blocked, complete: !blocked && status === 'ready' && Boolean(check.payload) };
+    const complete = !blocked && status === 'ready' && Boolean(check.payload);
+    return { ...check, status, blocked, complete, label: blocked ? 'Blocked' : complete ? 'Confirmed' : 'Pending' };
   });
   const active = checks[index];
   const blocked = checks.filter((check) => check.blocked).length;
   const completed = checks.filter((check) => check.complete).length;
-  const canApprove = countVerified && rows.length > 0 && completed === rows.length &&
-    !reviewFlags.some(isBlockingFlag) && !pending;
+  const approvalBlocked = blocked > 0 || !row || reviewFlags.some(isBlockingFlag);
+  const canApprove = countVerified && !approvalBlocked && completed === rows.length && !pending;
 
   const markUnavailable = useCallback((rowNumber) => {
     setEvidence((previous) => ({ ...previous, [rowNumber]: 'unavailable' }));
@@ -146,7 +148,8 @@ export default function ReviewTriagePage({ review, countVerified, onApprove, onR
   }
 
   async function approve() {
-    if (!canApprove) return;
+    if (!canApprove || submitting.current) return;
+    submitting.current = true;
     setError('');
     setPending('approve');
     try {
@@ -162,11 +165,14 @@ export default function ReviewTriagePage({ review, countVerified, onApprove, onR
         setError(message ?? 'Approval could not be confirmed. Your entries are still here.');
       }
     } finally {
+      submitting.current = false;
       setPending('');
     }
   }
 
   async function reject() {
+    if (submitting.current) return;
+    submitting.current = true;
     setError('');
     setPending('reject');
     try {
@@ -174,6 +180,7 @@ export default function ReviewTriagePage({ review, countVerified, onApprove, onR
     } catch {
       setError('Rejection could not be confirmed. Your entries are still here.');
     } finally {
+      submitting.current = false;
       setPending('');
     }
   }
@@ -194,14 +201,9 @@ export default function ReviewTriagePage({ review, countVerified, onApprove, onR
       </header>
       {row && <div className="review-toolbar">
         <section className="verification-summary" aria-labelledby="verification-title">
-          <h2 id="verification-title">Local review progress</h2>
-          <dl aria-live="polite">
-            <div><dt>Total rows</dt><dd>{rows.length}</dd></div>
-            <div><dt>Locally confirmed</dt><dd>{completed}</dd></div>
-            <div><dt>Incomplete</dt><dd>{rows.length - completed - blocked}</dd></div>
-            <div><dt>Blocked</dt><dd>{blocked}</dd></div>
-          </dl>
-          <p>Server verification happens on submission.</p>
+          <h2 id="verification-title">Review progress</h2>
+          <p role="status">{completed} of {rows.length} rows confirmed locally{blocked > 0 && ` · ${blocked} blocked`}</p>
+          <progress aria-labelledby="verification-title" max={rows.length} value={completed} />
         </section>
         {rows.length > 1 && (
           <nav className="medicine-navigation" aria-label="Medicine navigation">
@@ -219,11 +221,7 @@ export default function ReviewTriagePage({ review, countVerified, onApprove, onR
           {reviewFlags.map((flag) => <li key={flag} className="flag-block">{FLAG_LABELS[flag] ?? flag}</li>)}
         </ul>
       )}
-      {original && <div className="evidence-crop">
-        <h2>Original uploaded prescription</h2>
-        <PrescriptionCrop src={original} status="ready" original />
-      </div>}
-      {(blocked > 0 || !row || reviewFlags.some(isBlockingFlag)) && (
+      {approvalBlocked && (
         <p className="review-blocker" role="alert">
           <ShieldAlert size={19} aria-hidden="true" />
           <span><strong>Approval blocked.</strong> Review the flagged or unavailable evidence. Unresolved conflicts or unsupported medicines require clarification from the pharmacist or prescriber.</span>
@@ -232,6 +230,10 @@ export default function ReviewTriagePage({ review, countVerified, onApprove, onR
       {error && <p className="review-blocker" ref={errorAlert} tabIndex={-1} role="alert">
         <TriangleAlert size={19} aria-hidden="true" /> {error}
       </p>}
+      {original && <div className="original-evidence">
+        <h2>Original uploaded prescription</h2>
+        <PrescriptionCrop src={original} status="ready" original />
+      </div>}
       {row && <div className="review-workspace" inert={Boolean(pending)}>
         <nav className="medicine-queue" aria-label="Medicine queue">
           <h2>Medicine queue</h2>
@@ -239,7 +241,9 @@ export default function ReviewTriagePage({ review, countVerified, onApprove, onR
             {rows.map((item, position) => (
               <li key={item.row_number}>
                 <button type="button" aria-current={position === index ? 'step' : undefined} onClick={() => setIndex(position)}>
-                  <span>Source row {item.row_number} · {checks[position].blocked ? 'Blocked' : checks[position].complete ? 'Locally confirmed' : 'Incomplete'}</span>
+                  <span className="queue-meta">Row {item.row_number}
+                    <span className="row-status" data-state={checks[position].label}>{checks[position].label}</span>
+                  </span>
                   <strong>{item.brand || item.name || `Medicine line ${item.row_number}`}</strong>
                 </button>
               </li>
@@ -249,7 +253,9 @@ export default function ReviewTriagePage({ review, countVerified, onApprove, onR
         <article className="evidence-row" key={row.row_number} aria-labelledby="medicine-title">
           <header className="medicine-heading">
             <h2 id="medicine-title">{name}</h2>
-            <span>Source row {row.row_number}</span>
+            <span className="queue-meta">Source row {row.row_number}
+              <span className="row-status" data-state={active.label}>{active.label}</span>
+            </span>
           </header>
           <div className="evidence-crop">
             <h3>Original prescription crop</h3>
@@ -279,7 +285,10 @@ export default function ReviewTriagePage({ review, countVerified, onApprove, onR
         </article>
       </div>}
       {onApprove && <div className="approval-footer" aria-busy={Boolean(pending)}>
-        <button className="primary-button" type="button" onClick={approve} disabled={!canApprove}>
+        <p id="approval-readiness" role="status">{approvalBlocked ? 'Approval blocked by the prescription review.'
+          : !countVerified ? 'Verify the medicine count before approval.'
+          : completed < rows.length ? 'Confirm every row before submitting.' : 'All rows confirmed. The server verifies the review on submission.'}</p>
+        <button className="primary-button" type="button" onClick={approve} disabled={!canApprove} aria-describedby="approval-readiness">
           {pending === 'approve' ? 'Signing…' : 'Approve and sign'}
         </button>
         {onReject && <button className="secondary-button" type="button" onClick={reject} disabled={!!pending}>

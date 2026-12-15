@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Cross, FileSearch, ListChecks, ScanLine } from 'lucide-react';
+import { FileSearch, ListChecks, ScanLine } from 'lucide-react';
 import ClaimPage from './pages/ClaimPage.jsx';
 import MedicineCountPage from './pages/MedicineCountPage.jsx';
 import ReviewTriagePage from './pages/ReviewTriagePage.jsx';
@@ -72,7 +72,7 @@ export default function PharmacistPortal({ claimPrescription = claimDemo, isDemo
       <header className="portal-header">
         <div className="portal-header-inner">
           <div className="portal-brand">
-            <span className="brand-icon"><Cross size={18} aria-hidden="true" /></span>
+            <img className="brand-icon" src={`${import.meta.env.BASE_URL}icon-192.png`} width="34" height="34" alt="" />
             <div>
               <span className="portal-wordmark">MAATRA</span>
               <span className="portal-role">Pharmacist portal</span>
@@ -112,6 +112,7 @@ export default function PharmacistPortal({ claimPrescription = claimDemo, isDemo
           </div></header>
         </section>}
         {step === 'signed' && <SignedReviewPage rxId={review.rx_id} medicines={signed.medicines} surplus={signed.surplus} isDemo={isDemo}
+          onNewPrescription={() => setSession(null)}
           downloadCard={() => downloadCard(review.rx_id, { reviewerKey: session.reviewerKey })}
           downloadStickers={() => downloadStickers(review.rx_id, { reviewerKey: session.reviewerKey })} />}
       </main>
