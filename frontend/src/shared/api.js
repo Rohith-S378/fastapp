@@ -13,17 +13,17 @@ const live = {
   getPrescriptionStatus(rxId, { signal } = {}) {
     return request(`/api/rx/${encodeURIComponent(rxId)}/status`, { signal });
   },
-  claimPrescription(body, { signal } = {}) {
-    return request('/api/pharmacist/claim', { body, signal });
+  claimPrescription(body, { signal, reviewerKey } = {}) {
+    return request('/api/pharmacist/claim', { body, signal, reviewerKey });
   },
-  approvePrescription(body, { signal } = {}) {
-    return request('/api/pharmacist/approve', { body, signal });
+  approvePrescription(body, { signal, reviewerKey } = {}) {
+    return request('/api/pharmacist/approve', { body, signal, reviewerKey });
   },
-  downloadCard(rxId, { signal } = {}) {
-    return request(`/api/rx/${encodeURIComponent(rxId)}/pdf/card`, { pdf: true, signal });
+  downloadCard(rxId, { signal, reviewerKey } = {}) {
+    return request(`/api/rx/${encodeURIComponent(rxId)}/pdf/card`, { pdf: true, signal, reviewerKey });
   },
-  downloadStickers(rxId, { signal } = {}) {
-    return request(`/api/rx/${encodeURIComponent(rxId)}/pdf/stickers`, { pdf: true, signal });
+  downloadStickers(rxId, { signal, reviewerKey } = {}) {
+    return request(`/api/rx/${encodeURIComponent(rxId)}/pdf/stickers`, { pdf: true, signal, reviewerKey });
   },
 };
 

@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { FileText, TriangleAlert } from 'lucide-react';
 import DrugAutocomplete from '../components/DrugAutocomplete.jsx';
+import ApprovalFields from '../components/ApprovalFields.jsx';
+import { checkDraft, makeDraft } from '../reviewDraft.js';
 
 const FLAG_LABELS = {
   CONFLICT_DETECTED: 'Conflicting directions',
@@ -31,10 +33,28 @@ function PrescriptionCrop({ crop, name }) {
     : <p className="missing-crop"><FileText size={18} aria-hidden="true" /> Crop unavailable</p>;
 }
 
-export default function ReviewTriagePage({ review }) {
+export default function ReviewTriagePage({ review, onApprove }) {
   const rows = review.medicines.map((row, index) => ({ ...row, sourceNumber: row.row_number ?? index + 1 }));
   const sorted = rows.toSorted((left, right) => priority(right) - priority(left));
   const flagged = rows.filter((row) => row.triage_flags.length > 0).length;
+  const [count, setCount] = useState('');
+  const [unlocked, setUnlocked] = useState(false);
+  const [error, setError] = useState('');
+  const [pending, setPending] = useState(false);
+  const [drafts, setDrafts] = useState(() => Object.fromEntries(rows.map((row) => [row.sourceNumber, makeDraft(row)])));
+  const blocked = rows.some((row) => row.triage_flags.some((flag) => flag !== 'SECONDARY_TRIAGE_UNAVAILABLE') || !row.crop_base64);
+  const checks = Object.fromEntries(rows.map((row) => [row.sourceNumber, checkDraft(drafts[row.sourceNumber], row.sourceNumber)]));
+  const payload = rows.map((row) => checks[row.sourceNumber].payload);
+
+  async function approve(event) {
+    event.preventDefault();
+    if (blocked || pending || payload.some((row) => !row)) return;
+    setError('');
+    setPending(true);
+    try { await onApprove({ medicine_count: Number(count), medicines: payload }); }
+    catch (failure) { setError(failure.status ? failure.message : 'Could not sign or verify the prescription. Check the server and try again.'); }
+    finally { setPending(false); }
+  }
 
   return (
     <section className="review-layout" aria-labelledby="review-title">
@@ -43,16 +63,27 @@ export default function ReviewTriagePage({ review }) {
           <h1 id="review-title" tabIndex={-1}>Prescription review</h1>
           <p className="prescription-id">{review.rx_id}</p>
         </div>
-        <div className="review-counts">
+        {(!onApprove || unlocked) && <div className="review-counts">
           <span><FileText size={17} aria-hidden="true" /> {rows.length} {rows.length === 1 ? 'medicine' : 'medicines'}</span>
           <span className={flagged ? 'count-flagged' : undefined}><TriangleAlert size={17} aria-hidden="true" /> {flagged} flagged</span>
-        </div>
+        </div>}
       </header>
-      {flagged > 0 && (
+      {onApprove && !unlocked && <form className="approval-gate" onSubmit={(event) => {
+        event.preventDefault();
+        if (Number(count) === rows.length && rows.length > 0) { setUnlocked(true); setError(''); }
+        else setError('The count does not match. Recount the medicines on the original prescription.');
+      }}>
+        <label className="field-label" htmlFor="medicine-count">Medicine count on the original prescription</label>
+        <input id="medicine-count" type="number" min="1" value={count} required onChange={(event) => setCount(event.target.value)} />
+        {error && <p className="inline-error" role="alert">{error}</p>}
+        <button className="primary-button" type="submit">Unlock review</button>
+      </form>}
+      {(!onApprove || unlocked) && flagged > 0 && (
         <p className="review-alert"><TriangleAlert size={19} aria-hidden="true" /> Review flagged medicines first. Check each flag against the prescription crop.</p>
       )}
-      {sorted.length === 0 && <p className="missing-crop review-empty">No medicine rows were returned for this prescription.</p>}
-      {sorted.length > 0 && (
+      {(!onApprove || unlocked) && sorted.length === 0 && <p className="missing-crop review-empty">No medicine rows were returned for this prescription.</p>}
+      {(!onApprove || unlocked) && sorted.length > 0 && (
+        <form onSubmit={approve}>
         <div className="evidence-list">
           <div className="evidence-columns" aria-hidden="true">
             <span>Prescription evidence</span>
@@ -79,12 +110,24 @@ export default function ReviewTriagePage({ review }) {
                       ))}
                     </ul>
                   )}
-                  <DrugAutocomplete catalogId={row.catalog_id} />
+                  <DrugAutocomplete catalogId={row.catalog_id} onSelect={(drug) => setDrafts((current) => ({
+                    ...current, [row.sourceNumber]: { ...current[row.sourceNumber], catalog_id: drug?.id ?? '', confirmed: false },
+                  }))} />
+                  {onApprove && !blocked && <ApprovalFields draft={drafts[row.sourceNumber]} check={checks[row.sourceNumber]}
+                    blind={row.requires_blind_entry} onChange={(value) => setDrafts((current) => ({ ...current, [row.sourceNumber]: value }))} />}
                 </div>
               </article>
             );
           })}
         </div>
+        {onApprove && <div className="approval-footer">
+          {blocked && <p role="alert" className="inline-error">Resolve the safety flags or missing evidence before signing a new review.</p>}
+          {error && <p role="alert" className="inline-error">{error}</p>}
+          <button className="primary-button" type="submit" disabled={blocked || pending || payload.some((row) => !row)}>
+            {pending ? 'Signing…' : 'Approve and sign'}
+          </button>
+        </div>}
+        </form>
       )}
     </section>
   );

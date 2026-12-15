@@ -2,7 +2,7 @@
 
 MAATRA is a safety-gated, zero-text medication routine system for Indian prescriptions: it turns a photographed Rx into a cryptographically signed, pictogram-and-audio-only routine that patients follow without reading, and that pharmacists review, triage, and print.
 
-Pipeline: upload → Gemini Vision extraction → Indian-notation safety gate → Ed25519-signed plan → zero-text patient PWA (pictograms + offline audio) → pharmacist review portal → ReportLab sticker-sheet / zero-text paper-card print.
+Pipeline: upload → Gemini Vision extraction → Indian-notation safety gate → pharmacist review → Ed25519 signing → zero-text patient PWA and PDF card and sticker exports.
 
 ## Repository backbone
 
@@ -16,7 +16,7 @@ npm ci
 npm run dev
 ```
 
-Open `/` for the patient language and camera screens or `/pharmacist` for the pharmacist portal. The frontend uses the live API by default. Set `VITE_USE_MOCKS=true` in `frontend/.env.local` to use synthetic data, then restart Vite. In mock mode, select **Open demo prescription** on the pharmacist route or enter prescription ID `rx_upload_conflict_001` and claim token `demo-claim-token`.
+Open `/` for the patient language and camera screens or `/pharmacist` for the pharmacist portal. The frontend uses the live API by default. For live reviews, configure reviewer access keys and Ed25519 keys using the [mobile integration guide](docs/mobile-frontend-integration.md). To use synthetic data, set `VITE_USE_MOCKS=true` in `frontend/.env.local` and restart Vite. In mock mode, open either the clean approval or conflict example from the pharmacist claim screen.
 
 Append `?demo=true` to enable the demo clock. On the patient route in mock mode, choose a language and use the flask icon to load the signed sample routine. Its first dose is one simulated hour away. Use **+1 hour** to reach it. From the frontend directory, run `npm run build` and `npm run preview` to test the production service worker. See the [mobile integration checklist](docs/mobile-frontend-integration.md) for HTTPS, API routing, and Android testing.
 
@@ -64,11 +64,11 @@ See the [backend dependency handoffs](docs/backend-dependency-handoffs.md) for s
 - [ ] Verify live Gemini uploads with `rx_clean_pass.jpg` and `rx_conflict_refusal.jpg`.
 - [x] Add `GET /api/rx/{rx_id}/status` for pending, rejected, and signed approved plans.
 - [x] Add `POST /api/pharmacist/claim` with token validation, crops, flags, and blind-entry metadata.
-- [ ] Add `POST /api/pharmacist/approve` with medicine count, blind-entry matching, quantity checks, and row confirmations.
-- [ ] Assign medicine identities and audio clips, and integrate Rohith's Ed25519 signer.
-- [ ] Record pharmacist approvals in an append-only, hash-chained SQLite audit log with the previous hash, reviewer ID, and review changes.
-- [ ] Connect Sharvesh's secondary classifier so it can add escalation flags while preserving deterministic blocks.
-- [ ] Mount Yogesh's card and sticker PDF routes.
+- [x] Add `POST /api/pharmacist/approve` with medicine count, blind-entry matching, quantity checks, and row confirmations.
+- [x] Assign medicine identities and audio clips, and integrate Rohith's Ed25519 signer.
+- [x] Record pharmacist approvals in an append-only, hash-chained SQLite audit log with the previous hash, reviewer ID, and review changes.
+- [x] Connect Sharvesh's secondary classifier so it can add escalation flags while preserving deterministic blocks.
+- [x] Mount Yogesh's card and sticker PDF routes.
 - [ ] Verify the live upload, pharmacist review, approval, and signed plan handoff with the frontend team.
 
 ### Shyam Shivaji J — Patient PWA and offline dose engine
@@ -94,11 +94,11 @@ See the [backend dependency handoffs](docs/backend-dependency-handoffs.md) for s
 - [x] Build the triage-sorted evidence layout with each prescription crop beside its safety flags and catalogue field, starting with `mock_conflict_gate_response.json`.
 - [x] Add catalogue autocomplete for drug, generic name, strength, and form.
 - [x] Define the claim response and pharmacist approval request fields for backend integration.
-- [ ] Require the pharmacist to enter the prescription's medicine count before unlocking the rows.
-- [ ] Hide frequency and duration for handwritten or flagged rows, require blind entry, and block mismatches. Prefill clean printed rows and still require count, quantity, and row confirmation.
-- [ ] Compare the dispensed count with the plan total. Block shortages and show an informational note for surplus.
-- [ ] Add schedule anchors, grace window, high-risk toggle, and a required confirmation on each row before approval.
-- [ ] Show the signed state, return QR, and card and sticker downloads after approval.
+- [x] Require the pharmacist to enter the prescription's medicine count before unlocking the rows.
+- [x] Hide frequency and duration for handwritten or flagged rows, require blind entry, and block mismatches. Prefill clean printed rows and still require count, quantity, and row confirmation.
+- [x] Compare the dispensed count with the plan total. Block shortages and show an informational note for surplus.
+- [x] Add schedule anchors, grace window, high-risk toggle, and a required confirmation on each row before approval.
+- [x] Show the signed state, return QR, and card and sticker downloads after approval.
 - [x] Prepare the reproducible 1,500-entry Adaption dataset with 1,200 synthetic training and 300 held-out examples, including OCR-like formatting and deliberate contradictions.
 - [x] Expose the escalation-only `triage_secondary(text)` interface and add the Adaption training and evaluation commands.
 - [ ] Run Adaption fine-tuning and held-out evaluation. Record missed conflicts and the Rule-of-Three bound.

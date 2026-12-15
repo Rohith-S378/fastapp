@@ -8,9 +8,10 @@ export class ApiError extends Error {
 
 const base = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '');
 
-export async function request(path, { form, body, pdf = false, signal } = {}) {
+export async function request(path, { form, body, pdf = false, signal, reviewerKey } = {}) {
   const headers = { Accept: pdf ? 'application/pdf' : 'application/json' };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
+  if (reviewerKey) headers.Authorization = `Bearer ${reviewerKey}`;
   const response = await fetch(base + path, {
     method: form || body !== undefined ? 'POST' : 'GET',
     body: form || (body !== undefined ? JSON.stringify(body) : undefined),

@@ -39,7 +39,7 @@ export default function PendingQRScreen({ result, onStatus, onBack, onSpeak }) {
   }, [result]);
 
   return (
-    <section className="patient-stage" aria-label="Prescription claim QR">
+    <section className="patient-stage" aria-label={result.claim_token ? 'Prescription claim QR' : 'Checking signed prescription'}>
       <img src="/pictograms/pharmacist_help.svg" width="62" height="62" alt="" />
       {qr && <img className="patient-qr" src={qr} alt="Claim QR for the pharmacist" width="210" height="210" />}
       {offline && <span className="sr-only" role="status">Waiting for a connection to check the prescription.</span>}

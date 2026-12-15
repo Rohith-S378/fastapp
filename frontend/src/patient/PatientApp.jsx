@@ -40,6 +40,7 @@ export default function PatientApp() {
   const [dismissed, setDismissed] = useState(false);
   const [player] = useState(createAudioPlayer);
   const upload = useRef(null);
+  const returned = useRef(false);
   const { routine, status, activate, record, undo } = useRoutine();
   const choosing = !language || selectingLanguage;
   const planStatus = routine?.plan.status;
@@ -50,6 +51,14 @@ export default function PatientApp() {
   const activeRoutine = routine && !revoked && !result;
 
   useEffect(() => () => { upload.current?.abort(); player.dispose(); }, [player]);
+  useEffect(() => {
+    const rxId = new URLSearchParams(search).get('rx');
+    if (status === 'ready' && language && !routine && !returned.current && !result && !photo &&
+        rxId && /^[A-Za-z0-9_-]{1,128}$/.test(rxId)) {
+      returned.current = true;
+      setResult({ rx_id: rxId });
+    }
+  }, [language, photo, result, routine, search, status]);
 
   const say = useCallback((lang, clips, cue) => {
     setAudioFailed(false);
@@ -72,7 +81,7 @@ export default function PatientApp() {
     setLanguage(code);
     setSelectingLanguage(false);
     if (barrier) say(code, [barrier.clip]);
-    else if (result) say(code, ['state_pending_qr']);
+    else if (result) say(code, [result.claim_token ? 'state_pending_qr' : 'patient_upload_sent']);
     else if (!activeRoutine) scanPrompt(code);
   }
 
@@ -162,7 +171,7 @@ export default function PatientApp() {
               </button>
             </div>
           </section> : result && !condition ? <PendingQRScreen result={result} onStatus={receiveStatus}
-            onBack={returnToScan} onSpeak={() => say(language, ['state_pending_qr'])} /> :
+            onBack={returnToScan} onSpeak={() => say(language, [result.claim_token ? 'state_pending_qr' : 'patient_upload_sent'])} /> :
           activeRoutine ? <RoutineScreen key={routine.envelope.signature} routine={routine} language={language}
             speak={say} stopAudio={player.stop} record={record} undo={undo} demo={demo} /> :
           status === 'loading' ? <section className="patient-stage" aria-label="Checking saved routine" aria-busy="true" /> :

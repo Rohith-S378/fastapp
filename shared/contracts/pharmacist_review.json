@@ -7,11 +7,11 @@
       "additionalProperties": false,
       "required": ["rx_id", "claim_token"],
       "properties": {
-        "rx_id": {"$ref": "#/definitions/ClaimIdentifier"},
-        "claim_token": {"$ref": "#/definitions/ClaimIdentifier"}
+        "rx_id": {"type": "string", "format": "uuid"},
+        "claim_token": {"$ref": "#/definitions/ClaimToken"}
       }
     },
-    "ClaimIdentifier": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,128}$"},
+    "ClaimToken": {"type": "string", "minLength": 32, "maxLength": 128},
     "ClaimResponse": {
       "type": "object",
       "required": ["rx_id", "medicines"],
@@ -47,8 +47,8 @@
       "additionalProperties": false,
       "required": ["rx_id", "claim_token", "medicine_count", "medicines"],
       "properties": {
-        "rx_id": {"$ref": "#/definitions/ClaimIdentifier"},
-        "claim_token": {"$ref": "#/definitions/ClaimIdentifier"},
+        "rx_id": {"type": "string", "format": "uuid"},
+        "claim_token": {"$ref": "#/definitions/ClaimToken"},
         "medicine_count": {"type": "integer", "minimum": 1},
         "medicines": {
           "type": "array",
@@ -80,7 +80,8 @@
             "required": ["scheduled_time", "grace_minutes"],
             "properties": {
               "scheduled_time": {"type": "string", "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"},
-              "grace_minutes": {"type": "integer", "minimum": 0}
+              "grace_minutes": {"type": "integer", "minimum": 0, "maximum": 1440},
+              "quantity": {"type": ["integer", "null"], "minimum": 1, "maximum": 2}
             }
           }
         }

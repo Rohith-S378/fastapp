@@ -11,7 +11,7 @@ const drugs = catalogue.map((drug) => ({
   searchText: normalize([drug.brand_name, drug.generic_name, ...drug.aliases, drug.strength, drug.form].join(' ')),
 }));
 
-export default function DrugAutocomplete({ catalogId }) {
+export default function DrugAutocomplete({ catalogId, onSelect }) {
   const id = useId();
   const [selected, setSelected] = useState(() => drugs.find((drug) => drug.id === catalogId));
   const [query, setQuery] = useState(() => selected?.brand_name ?? '');
@@ -26,6 +26,7 @@ export default function DrugAutocomplete({ catalogId }) {
     setQuery(drug.brand_name);
     setActive(-1);
     setOpen(false);
+    onSelect?.(drug);
   }
 
   function onKeyDown(event) {
@@ -51,7 +52,7 @@ export default function DrugAutocomplete({ catalogId }) {
         <input id={id} role="combobox" autoComplete="off" aria-autocomplete="list" aria-expanded={showList}
           aria-controls={showList ? `${id}-choices` : undefined} value={query} placeholder="Search brand or generic name"
           aria-activedescendant={showList && matches[active] ? `${id}-${matches[active].id}` : undefined}
-          onChange={(event) => { setQuery(event.target.value); setSelected(undefined); setOpen(true); setActive(-1); }}
+          onChange={(event) => { setQuery(event.target.value); setSelected(undefined); setOpen(true); setActive(-1); onSelect?.(null); }}
           onFocus={() => setOpen(true)} onBlur={() => { setOpen(false); setActive(-1); }} onKeyDown={onKeyDown} />
       </div>
       {showList && (
