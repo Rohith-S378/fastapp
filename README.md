@@ -86,8 +86,8 @@ In each checkpoint PR, tick the items it delivers in this README. Tick verificat
 
 ### Sharvesh S — Pharmacist portal and Adaption classifier
 
-- [x] Build the pharmacist claim page with QR scanning and manual prescription ID and claim token entry against the demo claim.
-- [x] Build the triage-sorted review page with crops and safety flags, starting with `mock_conflict_gate_response.json`.
+- [x] Build the pharmacist claim workspace with QR scanning and manual prescription ID and claim token entry against the demo claim.
+- [x] Build the triage-sorted evidence layout with each prescription crop beside its safety flags and catalogue field, starting with `mock_conflict_gate_response.json`.
 - [x] Add catalogue autocomplete for drug, generic name, strength, and form.
 - [ ] Require the pharmacist to enter the prescription's medicine count before unlocking the rows.
 - [ ] Hide frequency and duration for handwritten or flagged rows, require blind entry, and block mismatches. Prefill clean printed rows and still require count, quantity, and row confirmation.

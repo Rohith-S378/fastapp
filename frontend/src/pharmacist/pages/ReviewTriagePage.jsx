@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowLeft, FileText, ShieldAlert, TriangleAlert } from 'lucide-react';
+import { FileText, TriangleAlert } from 'lucide-react';
 import DrugAutocomplete from '../components/DrugAutocomplete.jsx';
 
 const FLAG_LABELS = {
@@ -28,59 +28,61 @@ function PrescriptionCrop({ crop, name }) {
     : <p className="missing-crop"><FileText size={18} aria-hidden="true" /> Crop unavailable</p>;
 }
 
-export default function ReviewTriagePage({ review, onBack }) {
+export default function ReviewTriagePage({ review }) {
   const rows = review.medicines.map((row, index) => ({ ...row, sourceNumber: index + 1 }));
   const sorted = rows.toSorted((left, right) => priority(right) - priority(left));
   const flagged = rows.filter((row) => row.triage_flags.length > 0).length;
 
   return (
     <section className="review-layout" aria-labelledby="review-title">
-      <button className="back-button" type="button" onClick={onBack}>
-        <ArrowLeft size={17} aria-hidden="true" /> Back to claim
-      </button>
-      <div className="review-heading">
+      <header className="page-heading review-heading">
         <div>
           <h1 id="review-title" tabIndex={-1}>Prescription review</h1>
           <p className="prescription-id">{review.rx_id}</p>
         </div>
         <div className="review-counts">
           <span><FileText size={17} aria-hidden="true" /> {rows.length} {rows.length === 1 ? 'medicine' : 'medicines'}</span>
-          <span className={flagged ? 'count-flagged' : undefined}><ShieldAlert size={17} aria-hidden="true" /> {flagged} flagged</span>
+          <span className={flagged ? 'count-flagged' : undefined}><TriangleAlert size={17} aria-hidden="true" /> {flagged} flagged</span>
         </div>
-      </div>
+      </header>
       {flagged > 0 && (
         <p className="review-alert"><TriangleAlert size={19} aria-hidden="true" /> Review flagged medicines first. Check each flag against the prescription crop.</p>
       )}
-      {sorted.length === 0 && <p className="missing-crop">No medicine rows were returned for this prescription.</p>}
-      {sorted.map((row) => {
-        const name = row.brand || row.name || `Medicine ${row.sourceNumber}`;
-        return (
-          <article className="medicine-card" key={row.sourceNumber} aria-label={name}>
-            <header className="medicine-heading">
-              <h2>{name}</h2>
-              <span>Source row {row.sourceNumber}</span>
-            </header>
-            <div className="medicine-grid">
-              <div>
-                <p className="field-label">Prescription crop</p>
-                <PrescriptionCrop crop={row.crop_base64} name={name} />
-              </div>
-              <div>
-                {row.triage_flags.length > 0 && (
-                  <ul className="flags" aria-label="Safety flags">
-                    {row.triage_flags.map((flag) => (
-                      <li key={flag} className={flag === 'CONFLICT_DETECTED' || flag.startsWith('OUT_OF_SCOPE_') ? 'flag-block' : 'flag-review'}>
-                        <TriangleAlert size={15} aria-hidden="true" /> <span>{FLAG_LABELS[flag] ?? flag}<code>{flag}</code></span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                <DrugAutocomplete catalogId={row.catalog_id} />
-              </div>
-            </div>
-          </article>
-        );
-      })}
+      {sorted.length === 0 && <p className="missing-crop review-empty">No medicine rows were returned for this prescription.</p>}
+      {sorted.length > 0 && (
+        <div className="evidence-list">
+          <div className="evidence-columns" aria-hidden="true">
+            <span>Prescription evidence</span>
+            <span>Safety and catalogue</span>
+          </div>
+          {sorted.map((row) => {
+            const name = row.brand || row.name || `Medicine ${row.sourceNumber}`;
+            return (
+              <article className="evidence-row" key={row.sourceNumber} aria-label={name}>
+                <div>
+                  <header className="medicine-heading">
+                    <h2>{name}</h2>
+                    <span>Source row {row.sourceNumber}</span>
+                  </header>
+                  <PrescriptionCrop crop={row.crop_base64} name={name} />
+                </div>
+                <div className="evidence-review">
+                  {row.triage_flags.length > 0 && (
+                    <ul className="flags" aria-label="Safety flags">
+                      {row.triage_flags.map((flag) => (
+                        <li key={flag} className={flag === 'CONFLICT_DETECTED' || flag.startsWith('OUT_OF_SCOPE_') ? 'flag-block' : 'flag-review'}>
+                          <TriangleAlert size={15} aria-hidden="true" /> <span>{FLAG_LABELS[flag] ?? flag}<code>{flag}</code></span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  <DrugAutocomplete catalogId={row.catalog_id} />
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
     </section>
   );
 }
