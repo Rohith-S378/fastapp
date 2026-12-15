@@ -1,0 +1,2 @@
+"""Reusable classifier inference interface."""
+

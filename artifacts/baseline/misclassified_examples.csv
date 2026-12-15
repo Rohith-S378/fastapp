@@ -1,0 +1,22 @@
+example_id,template_family_id,actual,predicted,issue_tags,ocr_text
+maat_out_of_scope_escalate_eval_1470,out_of_scope_escalate_eval_015,OUT_OF_SCOPE_ESCALATE,CONFLICT_DETECTED,HALF_TABLET,Telmisol  H  40mg/12.5mg  Tablet  half  tablet  once  a  day
+maat_out_of_scope_escalate_eval_1483,out_of_scope_escalate_eval_019,OUT_OF_SCOPE_ESCALATE,CONFLICT_DETECTED,ALTERNATE_DAY,Alerlite M Kid 2.5mg/4mg Tablet take every other day
+maat_conflict_detected_eval_0975,conflict_detected_eval_004,CONFLICT_DETECTED,VALID_IN_SCOPE,FOOD_RULE_CONFLICT,Medicine Aerotak 30mg Tablet: before food and after meals
+maat_conflict_detected_eval_1031,conflict_detected_eval_018,CONFLICT_DETECTED,VALID_IN_SCOPE,FOOD_RULE_CONFLICT,Medicine Vond 4mg Tablet MD: before food and after meals
+maat_conflict_detected_eval_1029,conflict_detected_eval_018,CONFLICT_DETECTED,VALID_IN_SCOPE,FOOD_RULE_CONFLICT,Medicine Vond 4mg Tablet MD: before food and after meals
+maat_valid_in_scope_eval_0545,valid_in_scope_eval_017,VALID_IN_SCOPE,CONFLICT_DETECTED,SUPPORTED_FIXED_SCHEDULE,Medicine Loginac T 100mg/4mg Tablet; dose 1-0-1; frequency BD; food after food; duration 5 days
+maat_out_of_scope_escalate_eval_1467,out_of_scope_escalate_eval_015,OUT_OF_SCOPE_ESCALATE,CONFLICT_DETECTED,HALF_TABLET,Telmisol H 40mg/12.5mg Tablet half tablet once a day
+maat_conflict_detected_eval_1032,conflict_detected_eval_018,CONFLICT_DETECTED,VALID_IN_SCOPE,FOOD_RULE_CONFLICT,Medicine  Vond  4mg  Tablet  MD:  before  food  and  after  meals
+maat_out_of_scope_escalate_eval_1486,out_of_scope_escalate_eval_019,OUT_OF_SCOPE_ESCALATE,CONFLICT_DETECTED,ALTERNATE_DAY,Alerlite  M  Kid  2.5mg/4mg  Tablet  take  every  other  day
+maat_valid_in_scope_eval_0547,valid_in_scope_eval_017,VALID_IN_SCOPE,CONFLICT_DETECTED,SUPPORTED_FIXED_SCHEDULE,Medicine Loginac T 100mg/4mg Tablet; dose 1-O-1; frequency B.D.; food after food; duration 5 days
+maat_conflict_detected_eval_1001,conflict_detected_eval_011,CONFLICT_DETECTED,VALID_IN_SCOPE,FOOD_RULE_CONFLICT,Medicine Agicef 200mg Tablet: before food and after meals
+maat_out_of_scope_escalate_eval_1484,out_of_scope_escalate_eval_019,OUT_OF_SCOPE_ESCALATE,CONFLICT_DETECTED,ALTERNATE_DAY,Alerlite M Kid 2.5mg/4mg Tablet take every other day
+maat_conflict_detected_eval_1002,conflict_detected_eval_011,CONFLICT_DETECTED,VALID_IN_SCOPE,FOOD_RULE_CONFLICT,Medicine Agicef 200mg Tablet: b4 food and after meals
+maat_out_of_scope_escalate_eval_1468,out_of_scope_escalate_eval_015,OUT_OF_SCOPE_ESCALATE,CONFLICT_DETECTED,HALF_TABLET,Telmisol H 40mg/12.5mg Tablet half tablet once a day
+maat_out_of_scope_escalate_eval_1485,out_of_scope_escalate_eval_019,OUT_OF_SCOPE_ESCALATE,CONFLICT_DETECTED,ALTERNATE_DAY,Alerlite M Kid 2.5mg/4mg Tablet take every other day
+maat_out_of_scope_escalate_eval_1469,out_of_scope_escalate_eval_015,OUT_OF_SCOPE_ESCALATE,CONFLICT_DETECTED,HALF_TABLET,Telmisol H 40mg/12.5mg Tablet half tablet once a day
+maat_conflict_detected_eval_1003,conflict_detected_eval_011,CONFLICT_DETECTED,VALID_IN_SCOPE,FOOD_RULE_CONFLICT,Medicine Agicef 200mg Tablet: before food and after meals
+maat_conflict_detected_eval_0974,conflict_detected_eval_004,CONFLICT_DETECTED,VALID_IN_SCOPE,FOOD_RULE_CONFLICT,Medicine Aerotak 30mg Tablet: b4 food and after meals
+maat_conflict_detected_eval_0976,conflict_detected_eval_004,CONFLICT_DETECTED,VALID_IN_SCOPE,FOOD_RULE_CONFLICT,Medicine  Aerotak  30mg  Tablet:  before  food  and  after  meals
+maat_conflict_detected_eval_1004,conflict_detected_eval_011,CONFLICT_DETECTED,VALID_IN_SCOPE,FOOD_RULE_CONFLICT,Medicine  Agicef  200mg  Tablet:  before  food  and  after  meals
+maat_conflict_detected_eval_0973,conflict_detected_eval_004,CONFLICT_DETECTED,VALID_IN_SCOPE,FOOD_RULE_CONFLICT,Medicine Aerotak 30mg Tablet: before food and after meals

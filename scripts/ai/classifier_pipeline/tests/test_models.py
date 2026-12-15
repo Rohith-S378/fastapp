@@ -1,9 +1,20 @@
 import unittest
+import tempfile
+import csv
+from pathlib import Path
 
-from scripts.ai.classifier_pipeline.models.adaption import AdaptionHostedClassifier
+import joblib
+
+from scripts.ai.classifier_pipeline.models.adaption import (
+    AdaptionHostedClassifier,
+    export_adaption_training_csv,
+)
 from scripts.ai.classifier_pipeline.models.interface import validate_texts
 from scripts.ai.classifier_pipeline.models.local_svc import LocalLinearSVC
 from scripts.ai.classifier_pipeline.models.local_svc import LinearSVCConfig, build_pipeline
+from scripts.ai.classifier_pipeline.inference.predictor import load_local_model
+from scripts.ai.classifier_pipeline.data import DatasetRecord
+from scripts.ai.classifier_pipeline.training.experiment import leakage_safe_groups
 
 
 class FakeLocalPipeline:
@@ -78,6 +89,57 @@ class ModelAdapterTests(unittest.TestCase):
         self.assertTrue(set(predictions) <= {
             "VALID_IN_SCOPE", "CONFLICT_DETECTED", "OUT_OF_SCOPE_ESCALATE"
         })
+
+    def test_cv_groups_join_template_families_and_duplicate_texts(self):
+        records = [
+            DatasetRecord("1", "family-a", "train", "VALID_IN_SCOPE", "same text", (), "synthetic", ()),
+            DatasetRecord("2", "family-a", "train", "VALID_IN_SCOPE", "other text", (), "synthetic", ()),
+            DatasetRecord("3", "family-b", "train", "VALID_IN_SCOPE", "same text", (), "synthetic", ()),
+            DatasetRecord("4", "family-c", "train", "VALID_IN_SCOPE", "separate", (), "synthetic", ()),
+        ]
+
+        groups = leakage_safe_groups(records)
+
+        self.assertEqual(groups[0], groups[1])
+        self.assertEqual(groups[0], groups[2])
+        self.assertNotEqual(groups[0], groups[3])
+
+    def test_adaption_export_uses_training_text_and_rejects_eval_rows(self):
+        training_record = DatasetRecord(
+            "train-1", "family-1", "train", "VALID_IN_SCOPE", "raw 1-O-1 text",
+            ("SUPPORTED_FIXED_SCHEDULE",), "synthetic", (),
+        )
+        eval_record = DatasetRecord(
+            "eval-1", "family-2", "eval", "VALID_IN_SCOPE", "eval text",
+            (), "synthetic", (),
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "train.csv"
+            self.assertEqual(export_adaption_training_csv([training_record], path), 1)
+            with path.open(encoding="utf-8", newline="") as source:
+                rows = list(csv.DictReader(source))
+            self.assertEqual(rows[0]["text"], "raw 1-O-1 text")
+            self.assertEqual(rows[0]["response"], "VALID_IN_SCOPE")
+            self.assertNotIn("SUPPORTED_FIXED_SCHEDULE", rows[0]["instruction"])
+            with self.assertRaises(ValueError):
+                export_adaption_training_csv([eval_record], path)
+
+    def test_joblib_serialization_and_single_string_inference(self):
+        texts = [
+            "tablet 1-0-1 BD",
+            "tablet 1-0-0 BD",
+            "syrup 5 ml TDS",
+        ]
+        labels = ["VALID_IN_SCOPE", "CONFLICT_DETECTED", "OUT_OF_SCOPE_ESCALATE"]
+        pipeline = build_pipeline(LinearSVCConfig(representation="word", max_features=1000))
+        pipeline.fit(texts, labels)
+
+        with tempfile.TemporaryDirectory() as directory:
+            model_path = Path(directory) / "model.joblib"
+            joblib.dump(pipeline, model_path)
+            loaded = load_local_model(model_path)
+
+            self.assertEqual(len(loaded.predict(["tablet 1-0-1 BD"])), 1)
 
 
 if __name__ == "__main__":

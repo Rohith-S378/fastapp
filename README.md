@@ -35,6 +35,7 @@ Append `?demo=true` to enable the demo clock. On the patient route in mock mode,
 In each checkpoint PR, tick the items it delivers in this README. Tick verification items after the corresponding checks pass.
 
 See the [backend dependency handoffs](docs/backend-dependency-handoffs.md) for signing, pharmacist contracts, triage training, and PDF integration.
+See the [shared local and Adaption classifier pipeline](scripts/ai/classifier_pipeline/README.md) for dataset validation, model training, evaluation, and inference commands.
 
 ### Shared foundation
 
@@ -101,6 +102,8 @@ See the [backend dependency handoffs](docs/backend-dependency-handoffs.md) for s
 - [ ] Show the signed state, return QR, and card and sticker downloads after approval.
 - [x] Prepare the reproducible 1,500-entry Adaption dataset with 1,200 synthetic training and 300 held-out examples, including OCR-like formatting and deliberate contradictions.
 - [x] Expose the escalation-only `triage_secondary(text)` interface and add the Adaption training and evaluation commands.
+- [x] Add shared JSONL validation and provider adapters for local LinearSVC and hosted Adaption inference.
+- [x] Train and evaluate the local TF-IDF + LinearSVC baseline with grouped training-only CV and held-out reports.
 - [ ] Run Adaption fine-tuning and held-out evaluation. Record missed conflicts and the Rule-of-Three bound.
 
 ### Yogesh Kumar — PDF outputs, demo prescriptions, and QA

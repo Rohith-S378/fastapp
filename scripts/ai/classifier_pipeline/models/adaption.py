@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import csv
+from pathlib import Path
 from typing import Callable, Sequence
 
+from scripts.ai.classifier_pipeline.data import DatasetRecord
 from scripts.ai.classifier_pipeline.models.interface import (
     validate_predictions,
     validate_texts,
@@ -31,3 +34,23 @@ class AdaptionHostedClassifier:
         values = validate_texts(texts)
         predictions = [self._predict_one(text) for text in values]
         return validate_predictions(predictions, len(values))
+
+
+def export_adaption_training_csv(
+    records: Sequence[DatasetRecord], output_path: Path
+) -> int:
+    """Export only train-split OCR text and labels to Adaption's CSV format."""
+    if not records:
+        raise ValueError("Training records cannot be empty")
+    if any(record.split != "train" for record in records):
+        raise ValueError("Adaption training export accepts train records only")
+
+    from scripts.ai.triage_secondary import instruction
+
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    with output_path.open("w", encoding="utf-8", newline="") as output:
+        writer = csv.writer(output)
+        writer.writerow(("text", "instruction", "response"))
+        for record in records:
+            writer.writerow((record.ocr_text, instruction(record.ocr_text), record.label))
+    return len(records)
