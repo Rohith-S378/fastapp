@@ -1,8 +1,6 @@
-import json
 import sqlite3
-from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, HTTPException, Request, Response
 from PIL import Image
 from python_multipart.exceptions import MultipartParseError
 from python_multipart.multipart import parse_options_header
@@ -10,18 +8,11 @@ from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile
 from starlette.formparsers import MultiPartException, MultiPartParser
 
-from ..db.base import claim_upload, get_upload_status, save_upload
+from ..db.base import save_upload, get_prescription
 from ..extraction.cropper import MAX_IMAGE_BYTES, crop_base64, jpeg_bytes, load_image
 from ..extraction.gemini_client import ExtractionFailed, ExtractionUnavailable, extract_prescription
-from ..safety_gate.approval import ADVISORY
-from ..safety_gate.validator import secondary_flags, validate_medicine
-from ..schemas.prescription import (
-    PharmacistClaimRequest,
-    PharmacistClaimResponse,
-    PrescriptionStatusResponse,
-    UploadResponse,
-)
-from .auth import reviewer
+from ..safety_gate.validator import validate_medicine
+from ..schemas.prescription import UploadResponse
 
 
 router = APIRouter()
@@ -34,7 +25,6 @@ class UploadTooLarge(MultiPartException):
 
 class InMemoryMultipartParser(MultiPartParser):
     spool_max_size = MAX_REQUEST_BYTES
-    # Starlette 0.46 used this attribute name for the same spool threshold.
     max_file_size = MAX_REQUEST_BYTES
 
 
@@ -92,7 +82,6 @@ def assess_upload(data: bytes) -> UploadResponse:
     warnings = []
     for row in extraction.medicines:
         catalog_id, flags = validate_medicine(row)
-        flags.extend(secondary_flags(row))
         crop = None
         if len(row.bounding_boxes) == 1:
             try:
@@ -110,10 +99,9 @@ def assess_upload(data: bytes) -> UploadResponse:
         })
         warnings.extend(flags)
 
-    blockers = set(warnings) - ADVISORY
-    if blockers & {"CONFLICT_DETECTED", "SECONDARY_CONFLICT_DETECTED"}:
+    if "CONFLICT_DETECTED" in warnings:
         status = "flagged_conflict"
-    elif blockers:
+    elif warnings:
         status = "rejected_out_of_scope"
     else:
         status = "success"
@@ -161,87 +149,14 @@ async def upload(request: Request, response: Response) -> UploadResponse:
     return result
 
 
-@router.get(
-    "/api/rx/{rx_id}/status",
-    response_model=PrescriptionStatusResponse,
-)
-def prescription_status(
-    rx_id: UUID,
-    response: Response,
-) -> PrescriptionStatusResponse:
-    response.headers["Cache-Control"] = "no-store"
-
-    try:
-        result = get_upload_status(str(rx_id))
-    except (sqlite3.Error, ValueError, json.JSONDecodeError) as error:
-        raise HTTPException(503, "Prescription status storage is unavailable") from error
-
-    if result is None:
+@router.get("/api/rx/{rx_id}/status")
+async def rx_status(rx_id: str):
+    prescription = get_prescription(rx_id)
+    if not prescription:
         raise HTTPException(404, "Prescription not found")
-
-    stored_status, review_data = result
-    if stored_status in {"pending_review", "pharmacist_claimed", "rejected"}:
-        patient_status = "rejected" if stored_status == "rejected" else "pending_review"
-        return PrescriptionStatusResponse(
-            rx_id=str(rx_id),
-            status=patient_status,
-            signed_plan=None,
-        )
-
-    if stored_status == "signed":
-        signed_plan = review_data.get("signed_plan")
-        if not isinstance(signed_plan, dict):
-            raise HTTPException(503, "Signed prescription plan is unavailable")
-        return PrescriptionStatusResponse(
-            rx_id=str(rx_id),
-            status="signed",
-            signed_plan=signed_plan,
-        )
-
-    raise HTTPException(503, "Prescription has an unsupported workflow status")
-
-
-@router.post(
-    "/api/pharmacist/claim",
-    response_model=PharmacistClaimResponse,
-    response_model_exclude_unset=True,
-)
-def claim_prescription(
-    request: PharmacistClaimRequest,
-    response: Response,
-    reviewer_id: str = Depends(reviewer),
-) -> PharmacistClaimResponse:
-    response.headers["Cache-Control"] = "no-store"
-
-    try:
-        result = claim_upload(str(request.rx_id), request.claim_token, reviewer_id)
-    except PermissionError as error:
-        raise HTTPException(403, "This prescription cannot be claimed with these credentials") from error
-    except (sqlite3.Error, ValueError, json.JSONDecodeError) as error:
-        raise HTTPException(503, "Prescription claim storage is unavailable") from error
-
-    if result is None:
-        raise HTTPException(404, "Prescription not found")
-
-    stored_status, review_data = result
-    if stored_status != "pharmacist_claimed":
-        raise HTTPException(409, "Prescription is not available for pharmacist review")
-
-    try:
-        medicines = []
-        for number, source in enumerate(review_data["medicines"], start=1):
-            blind = bool(source["requires_blind_entry"] or source.get("triage_flags"))
-            row = {field: source.get(field) for field in ("name", "brand", "catalog_id", "crop_base64")}
-            row.update(row_number=number, requires_blind_entry=blind, triage_flags=source.get("triage_flags", []))
-            if not blind:
-                row.update({field: source.get(field) for field in ("raw_pattern", "raw_frequency", "food_rule", "duration_days")})
-            medicines.append(row)
-        return PharmacistClaimResponse(
-            rx_id=str(request.rx_id),
-            status="claimed",
-            upload_status=review_data["upload_status"],
-            is_handwritten=review_data["is_handwritten"],
-            medicines=medicines,
-        )
-    except (KeyError, TypeError, ValueError) as error:
-        raise HTTPException(503, "Stored prescription review data is incomplete") from error
+    return {
+        "rx_id": prescription["rx_id"],
+        "status": prescription["status"],
+        "raw_payload": prescription.get("raw_payload"),
+        "signature": prescription.get("signature"),
+    }
