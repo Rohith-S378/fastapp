@@ -98,8 +98,42 @@
 .patient-result { object-fit: contain; }
 .patient-evidence { display: flex; align-items: center; justify-content: center; gap: 18px; }
 .patient-warning { display: grid; place-items: center; width: 47px; height: 40px; color: #754510; background: #fff1da; border-radius: 12px; }
+.patient-qr { width: min(100%, 210px); height: auto; border-radius: 9px; background: white; }
+.patient-day-arc { width: min(100%, 282px); }
+.patient-day-arc svg { display: block; width: 100%; }
+.patient-day-arc > div { display: flex; justify-content: space-between; }
+.patient-pills { display: flex; justify-content: center; gap: 3px; }
+.patient-progress { display: flex; gap: 8px; }
+.patient-progress > span { width: 9px; height: 9px; border: 1px solid #8d79b4; border-radius: 50%; }
+.patient-progress .filled { background: #5039a5; }
+.patient-confirm { width: 74px; height: 74px; border-color: #166755; background: #166755; color: white; }
+.patient-confirm:hover:not(:disabled) { background: #0f4f42; }
+.patient-undo { position: relative; width: 70px; height: 70px; border-radius: 50%; }
+.patient-undo::before {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  border-radius: 50%;
+  background: conic-gradient(#5039a5 var(--undo-fill), transparent 0);
+  mask: radial-gradient(transparent 62%, black 63%);
+  pointer-events: none;
+}
+.patient-dose-repeat { color: #714414; }
+.patient-dose-expired { color: #555269; background: #f1eef6; border-radius: 0 0 26px 26px; }
+.patient-stop { background: #fff2df; color: #754510; border-radius: 0 0 26px 26px; }
+.patient-history { flex: 0 1 auto; margin-top: auto; background: #f0ebf8; border-top: 1px solid #d3cae8; border-radius: 24px; }
+.patient-day-cards { display: flex; flex-direction: column; gap: 8px; width: min(100%, 306px); max-height: 45dvh; overflow: auto; }
+.patient-day-card { display: flex; flex-wrap: wrap; justify-content: center; gap: 11px; padding: 10px; border: 1px solid #d3cae8; border-radius: 13px; }
+.patient-history-dose { display: flex; gap: 3px; align-items: center; min-height: 31px; }
+.patient-history-dose img { object-fit: contain; }
 
 @media (max-width: 480px) {
   .patient-shell { padding: 11px; }
   .patient-surface { min-height: calc(100dvh - 22px); border-radius: 22px; }
+}
+
+@media (max-width: 800px) {
+  .patient-shell:has(+ .demo-clock) { min-height: calc(100dvh - 154px); }
+  .patient-shell:has(+ .demo-clock) .patient-surface { min-height: min(590px, max(390px, calc(100dvh - 178px))); }
+  .patient-shell + .demo-clock { position: relative; inset: auto; width: max-content; margin: 0 auto 10px; }
 }
