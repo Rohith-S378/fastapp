@@ -1,0 +1,99 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "MAATRA pharmacist review handoff",
+  "definitions": {
+    "ClaimRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rx_id", "claim_token"],
+      "properties": {
+        "rx_id": {"$ref": "#/definitions/ClaimIdentifier"},
+        "claim_token": {"$ref": "#/definitions/ClaimIdentifier"}
+      }
+    },
+    "ClaimIdentifier": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,128}$"},
+    "ClaimResponse": {
+      "type": "object",
+      "required": ["rx_id", "medicines"],
+      "properties": {
+        "rx_id": {"type": "string"},
+        "medicines": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["row_number", "crop_base64", "triage_flags", "requires_blind_entry"],
+            "properties": {
+              "row_number": {"type": "integer", "minimum": 1},
+              "brand": {"type": ["string", "null"]},
+              "name": {"type": ["string", "null"]},
+              "catalog_id": {"type": ["string", "null"]},
+              "crop_base64": {"type": ["string", "null"], "contentEncoding": "base64", "contentMediaType": "image/jpeg"},
+              "triage_flags": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+              "requires_blind_entry": {"type": "boolean"},
+              "raw_pattern": {"type": ["string", "null"]},
+              "raw_frequency": {"type": ["string", "null"]},
+              "food_rule": {"type": ["string", "null"]},
+              "duration_days": {"type": ["integer", "null"], "minimum": 1}
+            },
+            "additionalProperties": false,
+            "if": {"properties": {"requires_blind_entry": {"const": true}}},
+            "then": {"not": {"anyOf": [{"required": ["raw_pattern"]}, {"required": ["raw_frequency"]}, {"required": ["food_rule"]}, {"required": ["duration_days"]}]}}
+          }
+        }
+      }
+    },
+    "ApproveRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rx_id", "claim_token", "medicine_count", "medicines"],
+      "properties": {
+        "rx_id": {"$ref": "#/definitions/ClaimIdentifier"},
+        "claim_token": {"$ref": "#/definitions/ClaimIdentifier"},
+        "medicine_count": {"type": "integer", "minimum": 1},
+        "medicines": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"$ref": "#/definitions/ApprovalRow"}
+        }
+      }
+    },
+    "ApprovalRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["row_number", "catalog_id", "frequency", "food_rule", "duration_days", "dispensed_quantity", "confirmed", "high_risk", "slot_anchors"],
+      "properties": {
+        "row_number": {"type": "integer", "minimum": 1},
+        "catalog_id": {"type": "string", "minLength": 1},
+        "frequency": {"type": "string", "minLength": 1},
+        "food_rule": {"enum": ["before_food", "after_food", "anytime"]},
+        "duration_days": {"type": "integer", "minimum": 1},
+        "dispensed_quantity": {"type": "integer", "minimum": 0},
+        "confirmed": {"const": true},
+        "high_risk": {"type": "boolean"},
+        "slot_anchors": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {"enum": ["morning", "afternoon", "night", "bedtime"]},
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["scheduled_time", "grace_minutes"],
+            "properties": {
+              "scheduled_time": {"type": "string", "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"},
+              "grace_minutes": {"type": "integer", "minimum": 0}
+            }
+          }
+        }
+      }
+    },
+    "SignedPlan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["raw_payload", "signature"],
+      "properties": {
+        "raw_payload": {"type": "string", "minLength": 1},
+        "signature": {"type": "string", "pattern": "^[a-fA-F0-9]{128}$"}
+      }
+    }
+  }
+}

@@ -32,6 +32,8 @@ Open the `/pharmacist/` page and select **Open demo prescription** to review the
 
 In each checkpoint PR, tick the items it delivers in this README. Tick verification items after the corresponding checks pass.
 
+See the [backend dependency handoffs](docs/backend-dependency-handoffs.md) for signing, pharmacist contracts, triage training, and PDF integration.
+
 ### Shared foundation
 
 - [x] Scaffold the repository and add `.env.example`. (#1)
@@ -44,8 +46,8 @@ In each checkpoint PR, tick the items it delivers in this README. Tick verificat
 - [ ] Configure the PWA service worker to precache pictograms and EN, TA, and HI audio for airplane mode.
 - [ ] Add `frontend/src/shared/api.js` with the six REST endpoints and the `VITE_USE_MOCKS` switch.
 - [ ] Add `demoClock.js` with `?demo=true` controls for time advance, repeat, and expiry.
-- [ ] Add the Ed25519 key generator and `sign_raw_payload()` using keys configured through the environment.
-- [ ] Verify the raw UTF-8 plan against the pinned public key before parsing JSON. Check that a one-byte edit fails verification.
+- [x] Add the Ed25519 key generator and `sign_raw_payload()` using keys configured through the environment.
+- [x] Verify the raw UTF-8 plan against the pinned public key before parsing JSON. Check that a one-byte edit fails verification.
 - [ ] Connect both frontends to FastAPI and turn off mock mode for live integration.
 - [ ] Add and run regression checks for conflict blocking, dispensed-quantity mismatch, signature tampering, acknowledgement-aware repeat, and zero-text screens.
 - [ ] Lead the timed four-scene demo rehearsal with a 3.5-minute target.
@@ -89,24 +91,26 @@ In each checkpoint PR, tick the items it delivers in this README. Tick verificat
 - [x] Build the pharmacist claim workspace with QR scanning and manual prescription ID and claim token entry against the demo claim.
 - [x] Build the triage-sorted evidence layout with each prescription crop beside its safety flags and catalogue field, starting with `mock_conflict_gate_response.json`.
 - [x] Add catalogue autocomplete for drug, generic name, strength, and form.
+- [x] Define the claim response and pharmacist approval request fields for backend integration.
 - [ ] Require the pharmacist to enter the prescription's medicine count before unlocking the rows.
 - [ ] Hide frequency and duration for handwritten or flagged rows, require blind entry, and block mismatches. Prefill clean printed rows and still require count, quantity, and row confirmation.
 - [ ] Compare the dispensed count with the plan total. Block shortages and show an informational note for surplus.
 - [ ] Add schedule anchors, grace window, high-risk toggle, and a required confirmation on each row before approval.
 - [ ] Show the signed state, return QR, and card and sticker downloads after approval.
-- [ ] Prepare the 1,500-entry Adaption dataset with 1,200 training and 300 held-out examples, including noisy OCR and deliberate contradictions.
-- [ ] Run Adaption fine-tuning and held-out evaluation. Record missed conflicts and the Rule-of-Three bound, and expose `triage_secondary(text)` for backend integration.
+- [x] Prepare the reproducible 1,500-entry Adaption dataset with 1,200 synthetic training and 300 held-out examples, including OCR-like formatting and deliberate contradictions.
+- [x] Expose the escalation-only `triage_secondary(text)` interface and add the Adaption training and evaluation commands.
+- [ ] Run Adaption fine-tuning and held-out evaluation. Record missed conflicts and the Rule-of-Three bound.
 
 ### Yogesh Kumar — PDF outputs, demo prescriptions, and QA
 
-- [ ] Create and photograph `rx_clean_pass.jpg` with two or three in-scope medicines and `rx_conflict_refusal.jpg` with contradictory notation and a syrup row.
+- [x] Prepare labelled synthetic `rx_clean_pass.jpg` and `rx_conflict_refusal.jpg` images for clean and refusal cases.
 - [ ] Review the 20 pictograms and five color and shape strips in the browser and polish them as needed.
 - [ ] Spot-check EN, TA, and HI audio for pronunciation and clipped endings.
-- [ ] Generate the one-page zero-text fallback card from an approved plan, with time-of-day, medicine identity, pill quantity, food, and pharmacist icons.
-- [ ] Generate the color and shape sticker sheet with drug names and strengths on the peel-off backing margin.
-- [ ] Expose `GET /api/rx/{rx_id}/pdf/card` and `GET /api/rx/{rx_id}/pdf/stickers` with vector PDF output.
+- [x] Generate the one-page zero-text fallback card from an approved plan, with time-of-day, medicine identity, pill quantity, food, and pharmacist icons.
+- [x] Generate the color and shape sticker sheet with drug names and strengths on the peel-off backing margin.
+- [x] Implement and test the PDF routes with an authorized approval loader. Mounting in FastAPI depends on the live approval store.
 - [ ] Run a five-person blind pictogram comprehension test, record the results, and update at least one icon from feedback.
-- [ ] Print the card and stickers if a printer is available, or prepare the tablet PDF view.
+- [x] Prepare and visually check the demo card and sticker PDFs for tablet viewing.
 - [ ] Audit every patient screen for zero visible text and numerals, and run the airplane-mode test.
 
 ### Team checkpoints
