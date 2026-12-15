@@ -1,0 +1,56 @@
+{
+  "upload_id": "rx_upload_conflict_001",
+  "status": "flagged_conflict",
+  "extracted_medicines": [
+    {
+      "med_id": "med_01",
+      "identity_id": "blue_circle",
+      "form": "tablet",
+      "slots": [
+        {
+          "time_slot": "morning",
+          "scheduled_time": "08:30",
+          "grace_minutes": 120,
+          "quantity": 1,
+          "food_rule": "after_food",
+          "audio_clip_ids": ["slot_morning", "id_blue_circle", "qty_1_tablet", "food_after"]
+        },
+        {
+          "time_slot": "bedtime",
+          "scheduled_time": "20:30",
+          "grace_minutes": 120,
+          "quantity": 1,
+          "food_rule": "after_food",
+          "audio_clip_ids": ["slot_bedtime", "id_blue_circle", "qty_1_tablet", "food_after"]
+        }
+      ],
+      "duration_days": 5,
+      "dispensed_quantity": 10,
+      "high_risk": false
+    },
+    {
+      "med_id": "med_02",
+      "identity_id": "orange_triangle",
+      "form": "capsule",
+      "slots": [
+        {
+          "time_slot": "morning",
+          "scheduled_time": "08:00",
+          "grace_minutes": 120,
+          "quantity": 1,
+          "food_rule": "before_food",
+          "audio_clip_ids": ["slot_morning", "id_orange_triangle", "qty_1_capsule", "food_before"]
+        }
+      ],
+      "duration_days": 10,
+      "dispensed_quantity": 10,
+      "high_risk": false
+    }
+  ],
+  "safety_warnings": [
+    "Dosage conflict detected between extracted medications",
+    "BD frequency flag requires pharmacist confirmation",
+    "Benadryl Syrup is out-of-scope for V1 automated signing"
+  ],
+  "requires_pharmacist_review": true
+}

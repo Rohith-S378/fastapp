@@ -1,0 +1,282 @@
+[
+  {
+    "id": "drug_01",
+    "brand_name": "Dolo 650",
+    "aliases": ["Dolo", "Dolo-650", "Dolo 650mg", "Paracetamol 650"],
+    "generic_name": "Paracetamol",
+    "strength": "650mg",
+    "form": "tablet",
+    "in_scope_v1": true,
+    "default_high_risk": false
+  },
+  {
+    "id": "drug_02",
+    "brand_name": "Calpol 500",
+    "aliases": ["Calpol", "Calpol 500mg"],
+    "generic_name": "Paracetamol",
+    "strength": "500mg",
+    "form": "tablet",
+    "in_scope_v1": true,
+    "default_high_risk": false
+  },
+  {
+    "id": "drug_03",
+    "brand_name": "Crocin Advance",
+    "aliases": ["Crocin", "Crocin Adv"],
+    "generic_name": "Paracetamol",
+    "strength": "650mg",
+    "form": "tablet",
+    "in_scope_v1": true,
+    "default_high_risk": false
+  },
+  {
+    "id": "drug_04",
+    "brand_name": "Combiflam",
+    "aliases": ["Combi", "Combiflam Tablet"],
+    "generic_name": "Ibuprofen + Paracetamol",
+    "strength": "400mg/325mg",
+    "form": "tablet",
+    "in_scope_v1": true,
+    "default_high_risk": false
+  },
+  {
+    "id": "drug_05",
+    "brand_name": "Azithral 500",
+    "aliases": ["Azithral", "Azithromycin 500"],
+    "generic_name": "Azithromycin",
+    "strength": "500mg",
+    "form": "tablet",
+    "in_scope_v1": true,
+    "default_high_risk": false
+  },
+  {
+    "id": "drug_06",
+    "brand_name": "Augmentin 625 Duo",
+    "aliases": ["Augmentin", "Augmentin 625", "Amoxyclav 625"],
+    "generic_name": "Amoxicillin + Potassium Clavulanate",
+    "strength": "625mg",
+    "form": "tablet",
+    "in_scope_v1": true,
+    "default_high_risk": false
+  },
+  {
+    "id": "drug_07",
+    "brand_name": "Taxim-O 200",
+    "aliases": ["Taxim O", "Cefixime 200"],
+    "generic_name": "Cefixime",
+    "strength": "200mg",
+    "form": "tablet",
+    "in_scope_v1": true,
+    "default_high_risk": false
+  },
+  {
+    "id": "drug_08",
+    "brand_name": "Cifran 500",
+    "aliases": ["Cifran", "Ciprofloxacin 500"],
+    "generic_name": "Ciprofloxacin",
+    "strength": "500mg",
+    "form": "tablet",
+    "in_scope_v1": true,
+    "default_high_risk": false
+  },
+  {
+    "id": "drug_09",
+    "brand_name": "Pan-D",
+    "aliases": ["Pan D", "Pantocid D", "Pantocid-D Capsule"],
+    "generic_name": "Pantoprazole + Domperidone",
+    "strength": "40mg/30mg",
+    "form": "capsule",
+    "in_scope_v1": true,
+    "default_high_risk": false
+  },
+  {
+    "id": "drug_10",
+    "brand_name": "Pan 40",
+    "aliases": ["Pan40", "Pantoprazole 40"],
+    "generic_name": "Pantoprazole",
+    "strength": "40mg",
+    "form": "tablet",
+    "in_scope_v1": true,
+    "default_high_risk": false
+  },
+  {
+    "id": "drug_11",
+    "brand_name": "Omez 20",
+    "aliases": ["Omez", "Omeprazole 20"],
+    "generic_name": "Omeprazole",
+    "strength": "20mg",
+    "form": "capsule",
+    "in_scope_v1": true,
+    "default_high_risk": false
+  },
+  {
+    "id": "drug_12",
+    "brand_name": "Rantac 150",
+    "aliases": ["Rantac", "Ranitidine 150"],
+    "generic_name": "Ranitidine",
+    "strength": "150mg",
+    "form": "tablet",
+    "in_scope_v1": true,
+    "default_high_risk": false
+  },
+  {
+    "id": "drug_13",
+    "brand_name": "Glycomet 500",
+    "aliases": ["Glycomet", "Metformin 500"],
+    "generic_name": "Metformin Hydrochloride",
+    "strength": "500mg",
+    "form": "tablet",
+    "in_scope_v1": true,
+    "default_high_risk": false
+  },
+  {
+    "id": "drug_14",
+    "brand_name": "Amlong 5",
+    "aliases": ["Amlong", "Amlodipine 5"],
+    "generic_name": "Amlodipine Besylate",
+    "strength": "5mg",
+    "form": "tablet",
+    "in_scope_v1": true,
+    "default_high_risk": true
+  },
+  {
+    "id": "drug_15",
+    "brand_name": "Telma 40",
+    "aliases": ["Telma", "Telmisartan 40"],
+    "generic_name": "Telmisartan",
+    "strength": "40mg",
+    "form": "tablet",
+    "in_scope_v1": true,
+    "default_high_risk": true
+  },
+  {
+    "id": "drug_16",
+    "brand_name": "Ecosprin 75",
+    "aliases": ["Ecosprin", "Disprin 75", "Aspirin 75"],
+    "generic_name": "Aspirin",
+    "strength": "75mg",
+    "form": "tablet",
+    "in_scope_v1": true,
+    "default_high_risk": true
+  },
+  {
+    "id": "drug_17",
+    "brand_name": "Atorva 10",
+    "aliases": ["Atorva", "Atorvastatin 10"],
+    "generic_name": "Atorvastatin",
+    "strength": "10mg",
+    "form": "tablet",
+    "in_scope_v1": true,
+    "default_high_risk": false
+  },
+  {
+    "id": "drug_18",
+    "brand_name": "Allegra 120",
+    "aliases": ["Allegra", "Fexo 120"],
+    "generic_name": "Fexofenadine",
+    "strength": "120mg",
+    "form": "tablet",
+    "in_scope_v1": true,
+    "default_high_risk": false
+  },
+  {
+    "id": "drug_19",
+    "brand_name": "Cetzine 10",
+    "aliases": ["Cetzine", "Cetirizine 10"],
+    "generic_name": "Cetirizine",
+    "strength": "10mg",
+    "form": "tablet",
+    "in_scope_v1": true,
+    "default_high_risk": false
+  },
+  {
+    "id": "drug_20",
+    "brand_name": "Montair LC",
+    "aliases": ["Montair", "Montelukast LC"],
+    "generic_name": "Montelukast + Levocetirizine",
+    "strength": "10mg/5mg",
+    "form": "tablet",
+    "in_scope_v1": true,
+    "default_high_risk": false
+  },
+  {
+    "id": "drug_21",
+    "brand_name": "Shelcal 500",
+    "aliases": ["Shelcal", "Calcium + D3"],
+    "generic_name": "Calcium Carbonate + Vitamin D3",
+    "strength": "500mg/250IU",
+    "form": "tablet",
+    "in_scope_v1": true,
+    "default_high_risk": false
+  },
+  {
+    "id": "drug_22",
+    "brand_name": "Neurobion Forte",
+    "aliases": ["Neurobion", "B-Complex"],
+    "generic_name": "Vitamin B-Complex + B12",
+    "strength": "Standard",
+    "form": "tablet",
+    "in_scope_v1": true,
+    "default_high_risk": false
+  },
+  {
+    "id": "drug_23",
+    "brand_name": "Limcee 500",
+    "aliases": ["Limcee", "Vitamin C"],
+    "generic_name": "Ascorbic Acid",
+    "strength": "500mg",
+    "form": "tablet",
+    "in_scope_v1": true,
+    "default_high_risk": false
+  },
+  {
+    "id": "drug_24",
+    "brand_name": "Clopilet 75",
+    "aliases": ["Clopilet", "Clopidogrel 75"],
+    "generic_name": "Clopidogrel",
+    "strength": "75mg",
+    "form": "tablet",
+    "in_scope_v1": true,
+    "default_high_risk": true
+  },
+  {
+    "id": "drug_25",
+    "brand_name": "Thyronorm 50",
+    "aliases": ["Thyronorm", "Thyroxine 50"],
+    "generic_name": "Levothyroxine",
+    "strength": "50mcg",
+    "form": "tablet",
+    "in_scope_v1": true,
+    "default_high_risk": false
+  },
+  {
+    "id": "drug_26",
+    "brand_name": "Benadryl Syrup",
+    "aliases": ["Benadryl Cough Syrup"],
+    "generic_name": "Diphenhydramine + Ammonium Chloride",
+    "strength": "50ml",
+    "form": "syrup",
+    "in_scope_v1": false,
+    "default_high_risk": false
+  },
+  {
+    "id": "drug_27",
+    "brand_name": "Crocin Suspension",
+    "aliases": ["Crocin Syrup", "Paracetamol Drops"],
+    "generic_name": "Paracetamol Paediatric Suspension",
+    "strength": "60ml",
+    "form": "syrup",
+    "in_scope_v1": false,
+    "default_high_risk": false
+  },
+  {
+    "id": "drug_28",
+    "brand_name": "Digene Gel",
+    "aliases": ["Digene Antacid Syrup"],
+    "generic_name": "Magnesium Hydroxide + Simethicone",
+    "strength": "200ml",
+    "form": "syrup",
+    "in_scope_v1": false,
+    "default_high_risk": false
+  }
+]
