@@ -1,4 +1,5 @@
 import hashlib
+import hmac
 import json
 import os
 import secrets
@@ -63,4 +64,33 @@ def get_upload_status(rx_id: str) -> tuple[str, dict] | None:
     review_data = json.loads(review_json)
     if not isinstance(review_data, dict):
         raise ValueError("Stored prescription review data is invalid")
+    return status, review_data
+
+
+def claim_upload(rx_id: str, claim_token: str) -> tuple[str, dict] | None:
+    token_hash = hashlib.sha256(claim_token.encode("utf-8")).hexdigest()
+
+    with closing(sqlite3.connect(_database_path())) as db, db:
+        row = db.execute(
+            "SELECT claim_token_hash, status, review_json FROM prescriptions WHERE rx_id = ?",
+            (rx_id,),
+        ).fetchone()
+        if row is None:
+            return None
+
+        stored_hash, status, review_json = row
+        if not hmac.compare_digest(stored_hash, token_hash):
+            raise PermissionError("Invalid claim token")
+
+        if status == "pending_review":
+            db.execute(
+                "UPDATE prescriptions SET status = ? WHERE rx_id = ? AND status = ?",
+                ("pharmacist_claimed", rx_id, "pending_review"),
+            )
+            status = "pharmacist_claimed"
+
+        review_data = json.loads(review_json)
+        if not isinstance(review_data, dict):
+            raise ValueError("Stored prescription review data is invalid")
+
     return status, review_data

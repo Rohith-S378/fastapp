@@ -10,11 +10,16 @@ from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile
 from starlette.formparsers import MultiPartException, MultiPartParser
 
-from ..db.base import get_upload_status, save_upload
+from ..db.base import claim_upload, get_upload_status, save_upload
 from ..extraction.cropper import MAX_IMAGE_BYTES, crop_base64, jpeg_bytes, load_image
 from ..extraction.gemini_client import ExtractionFailed, ExtractionUnavailable, extract_prescription
 from ..safety_gate.validator import validate_medicine
-from ..schemas.prescription import PrescriptionStatusResponse, UploadResponse
+from ..schemas.prescription import (
+    PharmacistClaimRequest,
+    PharmacistClaimResponse,
+    PrescriptionStatusResponse,
+    UploadResponse,
+)
 
 
 router = APIRouter()
@@ -171,10 +176,11 @@ def prescription_status(
         raise HTTPException(404, "Prescription not found")
 
     stored_status, review_data = result
-    if stored_status in {"pending_review", "rejected"}:
+    if stored_status in {"pending_review", "pharmacist_claimed", "rejected"}:
+        patient_status = "rejected" if stored_status == "rejected" else "pending_review"
         return PrescriptionStatusResponse(
             rx_id=str(rx_id),
-            status=stored_status,
+            status=patient_status,
             signed_plan=None,
         )
 
@@ -189,3 +195,39 @@ def prescription_status(
         )
 
     raise HTTPException(503, "Prescription has an unsupported workflow status")
+
+
+@router.post(
+    "/api/pharmacist/claim",
+    response_model=PharmacistClaimResponse,
+)
+def claim_prescription(
+    request: PharmacistClaimRequest,
+    response: Response,
+) -> PharmacistClaimResponse:
+    response.headers["Cache-Control"] = "no-store"
+
+    try:
+        result = claim_upload(str(request.rx_id), request.claim_token)
+    except PermissionError as error:
+        raise HTTPException(403, "Invalid claim token") from error
+    except (sqlite3.Error, ValueError, json.JSONDecodeError) as error:
+        raise HTTPException(503, "Prescription claim storage is unavailable") from error
+
+    if result is None:
+        raise HTTPException(404, "Prescription not found")
+
+    stored_status, review_data = result
+    if stored_status != "pharmacist_claimed":
+        raise HTTPException(409, "Prescription is not available for pharmacist review")
+
+    try:
+        return PharmacistClaimResponse(
+            rx_id=str(request.rx_id),
+            status="claimed",
+            upload_status=review_data["upload_status"],
+            is_handwritten=review_data["is_handwritten"],
+            medicines=review_data["medicines"],
+        )
+    except (KeyError, TypeError, ValueError) as error:
+        raise HTTPException(503, "Stored prescription review data is incomplete") from error

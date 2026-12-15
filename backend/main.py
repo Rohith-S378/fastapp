@@ -20,7 +20,9 @@ app.include_router(router)
 @app.middleware("http")
 async def prevent_status_caching(request, call_next):
     response = await call_next(request)
-    if request.url.path.startswith("/api/rx/") and request.url.path.endswith("/status"):
+    if (
+        request.url.path.startswith("/api/rx/") and request.url.path.endswith("/status")
+    ) or request.url.path == "/api/pharmacist/claim":
         response.headers["Cache-Control"] = "no-store"
     return response
 

@@ -1,5 +1,6 @@
 from pydantic import BaseModel, Field
 from typing import Optional, List, Literal
+from uuid import UUID
 
 class BoundingBox(BaseModel):
     ymin: int = Field(ge = 0, le = 1000)
@@ -67,3 +68,23 @@ class PrescriptionStatusResponse(BaseModel):
     rx_id: str
     status: Literal["pending_review", "rejected", "signed"]
     signed_plan: dict | None = None
+
+
+class PharmacistClaimRequest(BaseModel):
+    rx_id: UUID
+    claim_token: str = Field(min_length=32, max_length=128)
+
+
+class PharmacistClaimMedicine(MedicineExtraction):
+    catalog_id: str | None = None
+    crop_base64: str | None = None
+    triage_flags: list[str] = Field(default_factory=list)
+    requires_blind_entry: bool
+
+
+class PharmacistClaimResponse(BaseModel):
+    rx_id: str
+    status: Literal["claimed"]
+    upload_status: Literal["success", "flagged_conflict", "rejected_out_of_scope"]
+    is_handwritten: bool
+    medicines: list[PharmacistClaimMedicine]
