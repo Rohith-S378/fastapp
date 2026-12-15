@@ -14,7 +14,7 @@ Pipeline: upload → Gemini Vision extraction → Indian-notation safety gate �
 | --- | --- | --- |
 | Rohith S | Crypto, PWA setup, integration, regression, and demo | `backend/crypto/`, `backend/tests/`, `frontend/package.json`, `frontend/vite.config.*`, `frontend/src/shared/` |
 | Raghul | FastAPI, Gemini extraction, safety gate, and SQLite | `backend/main.py`, `backend/requirements.txt`, `backend/app/` |
-| Shyam Shivagi | Patient PWA and offline dose engine | `frontend/src/patient/` |
+| Shyam Shivaji J | Patient PWA and offline dose engine | `frontend/src/patient/` |
 | Sharvesh S | Pharmacist portal and Adaption classifier | `frontend/src/pharmacist/`, Adaption work in `scripts/ai/` |
 | Yogesh Kumar | PDFs, demo images, and visual and audio QA | `backend/print/`, `assets/`, visual polish in `frontend/public/pictograms/`, `docs/` |
 
@@ -57,7 +57,7 @@ In each checkpoint PR, tick the items it delivers in this README. Tick verificat
 - [ ] Mount Yogesh's card and sticker PDF routes.
 - [ ] Verify the live upload, pharmacist review, approval, and signed plan handoff with the frontend team.
 
-### Shyam Shivagi — Patient PWA and offline dose engine
+### Shyam Shivaji J — Patient PWA and offline dose engine
 
 - [ ] Build the single-screen patient flow against `mock_clean_approved_plan.json` for the initial checkpoint.
 - [ ] Play offline audio clips in sequence with tap-to-replay and distinct due and repeat chimes.
