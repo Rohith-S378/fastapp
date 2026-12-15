@@ -86,6 +86,7 @@ class ModelAdapterTests(unittest.TestCase):
         self.assertTrue(hasattr(features, "tocsr"))
         predictions = LocalLinearSVC(pipeline).predict(texts)
         self.assertEqual(len(predictions), len(texts))
+        self.assertTrue(all(type(label) is str for label in predictions))
         self.assertTrue(set(predictions) <= {
             "VALID_IN_SCOPE", "CONFLICT_DETECTED", "OUT_OF_SCOPE_ESCALATE"
         })

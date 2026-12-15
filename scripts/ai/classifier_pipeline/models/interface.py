@@ -26,7 +26,7 @@ def validate_texts(texts: Sequence[str]) -> list[str]:
 
 
 def validate_predictions(predictions: Sequence[str], expected_count: int) -> list[str]:
-    values = list(predictions)
+    values = [str(label) for label in predictions]
     if len(values) != expected_count:
         raise ValueError(
             f"backend returned {len(values)} predictions for {expected_count} inputs"
