@@ -68,11 +68,12 @@ See the [shared local and Adaption classifier pipeline](scripts/ai/classifier_pi
 - [x] Add `GET /api/rx/{rx_id}/status` for pending, rejected, and signed approved plans.
 - [x] Add `POST /api/pharmacist/claim` with token validation, crops, flags, and blind-entry metadata.
 - [x] Give flagged and unreadable uploads a QR for authenticated pharmacist review while keeping blocked plans unsigned.
-- [ ] Add `POST /api/pharmacist/approve` with medicine count, blind-entry matching, quantity checks, and row confirmations.
-- [ ] Assign medicine identities and audio clips, and integrate Rohith's Ed25519 signer.
-- [ ] Record pharmacist approvals in an append-only, hash-chained SQLite audit log with the previous hash, reviewer ID, and review changes.
+- [x] Add `POST /api/pharmacist/approve` with medicine count, blind-entry matching, quantity checks, and row confirmations.
+- [x] Test pharmacist claim, approval, and status APIs with isolated SQLite, including blind-entry redaction, safety and quantity rejections, signing, and retries.
+- [x] Assign medicine identities and audio clips, and integrate Rohith's Ed25519 signer.
+- [x] Record pharmacist approvals in an append-only, hash-chained SQLite audit log with the previous hash, reviewer ID, and review changes.
 - [x] Connect the local LinearSVC baseline as an additive secondary triage signal; deterministic safety blocks remain authoritative.
-- [ ] Mount Yogesh's card and sticker PDF routes.
+- [x] Mount Yogesh's card and sticker PDF routes.
 - [x] Verify stable source row numbers and blind-entry masking, expose per-row Adaption results, and document approval and rejection.
 - [x] Add `POST /api/pharmacist/approve` with medicine count, blind-entry matching, quantity checks, and row confirmations.
 - [x] Assign medicine identities and audio clips, and integrate Rohith's Ed25519 signer.

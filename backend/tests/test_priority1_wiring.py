@@ -20,17 +20,21 @@ from backend.print.sticker_generator import generate_stickers
 
 class MergedWorkflowTest(unittest.TestCase):
     def setUp(self):
-        directory = self.enterContext(tempfile.TemporaryDirectory())
-        self.path = Path(directory) / "test.db"
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.path = Path(directory.name) / "test.db"
         private, self.public = generate_keypair()
-        self.enterContext(patch.dict(os.environ, {
+        environment = patch.dict(os.environ, {
             "DATABASE_URL": f"sqlite:///{self.path}",
             "MAATRA_PHARMACIST_KEYS": json.dumps({"reviewer": "a" * 32, "other": "b" * 32}),
             "ED25519_PRIVATE_KEY_HEX": private, "ED25519_PUBLIC_KEY_HEX": self.public,
-        }))
+        })
+        environment.start()
+        self.addCleanup(environment.stop)
         self.headers = {"Authorization": f"Bearer {'a' * 32}"}
         self.other = {"Authorization": f"Bearer {'b' * 32}"}
-        self.client = self.enterContext(TestClient(app))
+        self.client = TestClient(app)
+        self.addCleanup(self.client.close)
 
     def seed(self, *, status="pending_review", flags=(), two_rows=False):
         source = [{
@@ -91,7 +95,6 @@ class MergedWorkflowTest(unittest.TestCase):
             db.execute("""INSERT INTO audit_logs (rx_id, action, reviewer_id, timestamp_utc, original_extraction_json,
                 review_changes_json, plan_hash, prev_hash, entry_hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                        (*entry.values(), previous_hash))
-        self.client = self.enterContext(TestClient(app))
         url = f"/api/rx/{claim['rx_id']}"
         legacy_status = self.client.get(f"{url}/status").json()
         self.assertEqual((legacy_status["status"], legacy_status["signed_plan"]), ("pending_review", None))

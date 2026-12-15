@@ -22,17 +22,21 @@ from scripts.ai.triage_secondary import CONFLICT, VALID
 
 class ApprovalWorkflowTest(unittest.TestCase):
     def setUp(self):
-        directory = self.enterContext(tempfile.TemporaryDirectory())
-        self.path = Path(directory) / "test.db"
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.path = Path(directory.name) / "test.db"
         private, self.public = generate_keypair()
         self.headers = {"Authorization": f"Bearer {'a' * 32}"}
         self.other = {"Authorization": f"Bearer {'b' * 32}"}
-        self.enterContext(patch.dict(os.environ, {
+        environment = patch.dict(os.environ, {
             "DATABASE_URL": f"sqlite:///{self.path}",
             "MAATRA_PHARMACIST_KEYS": json.dumps({"reviewer-a": "a" * 32, "reviewer-b": "b" * 32}),
             "ED25519_PRIVATE_KEY_HEX": private, "ED25519_PUBLIC_KEY_HEX": self.public,
-        }))
-        self.client = self.enterContext(TestClient(app))
+        })
+        environment.start()
+        self.addCleanup(environment.stop)
+        self.client = TestClient(app)
+        self.addCleanup(self.client.close)
 
     def seed(self, *, blind=True, flags=()):
         rx_id, claim_token = save_upload("pending_review", {
