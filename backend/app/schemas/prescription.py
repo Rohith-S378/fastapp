@@ -26,6 +26,7 @@ class MedicineExtraction(BaseModel):
     raw_pattern: Optional[str] = None
 
     raw_frequency: Optional[str] = None
+    raw_instructions: Optional[str] = None
 
     food_rule: Optional[str] = None
 
@@ -39,6 +40,24 @@ class MedicineExtraction(BaseModel):
     )
 
 class PrescriptionExtraction(BaseModel):
+    is_prescription: bool = True
+    is_handwritten: bool = True
     medicines: List[MedicineExtraction] = Field(
         default_factory=list
     )
+
+
+class GeminiRxExtraction(PrescriptionExtraction):
+    is_prescription: bool = Field()
+    is_handwritten: bool = Field()
+    medicines: List[MedicineExtraction] = Field(max_length=30)
+
+
+class UploadResponse(BaseModel):
+    rx_id: str
+    upload_id: str
+    claim_token: str
+    status: Literal["success", "flagged_conflict", "rejected_out_of_scope"]
+    extracted_medicines: list[dict] = Field(default_factory=list, max_length=0)
+    safety_warnings: list[str]
+    requires_pharmacist_review: bool = True
