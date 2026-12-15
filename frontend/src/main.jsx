@@ -14,7 +14,7 @@ createRoot(document.getElementById('root')).render(
       <Route path="/pharmacist" element={<PharmacistPortal isDemo={useMocks} signingPublicKey={mockSigningPublicKey} {...api} />} />
       <Route path="*" element={<main className="p-8"><h1>Page not found</h1><a href="/">Return to MAATRA</a></main>} />
     </Routes>
-    <DemoClockControls />
+    {useMocks && <DemoClockControls />}
   </BrowserRouter>,
 );
 

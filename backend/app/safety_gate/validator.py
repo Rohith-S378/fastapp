@@ -1,11 +1,13 @@
 import json
-import logging
 import re
 import unicodedata
 from functools import lru_cache
 from pathlib import Path
 
+from scripts.ai.triage_secondary import triage_secondary
+
 from ..schemas.prescription import MedicineExtraction
+
 
 CATALOG_PATH = Path(__file__).resolve().parents[3] / "shared/catalog/indian_drugs_catalog.json"
 FREQUENCY_COUNTS = {"OD": 1, "BD": 2, "TDS": 3, "HS": 1}
@@ -91,34 +93,6 @@ def notation_flags(row: MedicineExtraction) -> list[str]:
     return flags
 
 
-def apply_secondary_triage(row: MedicineExtraction, flags: list[str]) -> list[str]:
-    written = " ".join(value for value in (row.name, row.brand, row.strength, row.raw_instructions) if value)
-    if not written.strip():
-        return flags
-
-    try:
-        from scripts.ai.triage_secondary import triage_secondary
-        secondary_flags = triage_secondary(written)
-        if secondary_flags:
-            has_conflict = "CONFLICT_DETECTED" in flags
-            has_oes = "OUT_OF_SCOPE_ESCALATE" in flags
-            new_flags = list(flags)
-            for sf in secondary_flags:
-                if sf == "SECONDARY_CONFLICT_DETECTED" and not has_conflict:
-                    new_flags.append("SECONDARY_TRIAGE_ESCALATION")
-                    new_flags.append("CONFLICT_DETECTED")
-                elif sf == "SECONDARY_OUT_OF_SCOPE_ESCALATE" and not has_oes:
-                    new_flags.append("SECONDARY_TRIAGE_ESCALATION")
-                    new_flags.append("OUT_OF_SCOPE_ESCALATE")
-                elif sf == "SECONDARY_TRIAGE_UNAVAILABLE":
-                    new_flags.append("SECONDARY_TRIAGE_UNAVAILABLE")
-            return list(dict.fromkeys(new_flags))
-    except (ImportError, RuntimeError, ValueError, OSError) as e:
-        logging.warning(f"Secondary triage unavailable: {e}")
-        flags.append("SECONDARY_TRIAGE_UNAVAILABLE")
-    return flags
-
-
 def validate_medicine(row: MedicineExtraction) -> tuple[str | None, list[str]]:
     drug = catalog_match(row)
     flags = notation_flags(row)
@@ -131,6 +105,18 @@ def validate_medicine(row: MedicineExtraction) -> tuple[str | None, list[str]]:
         flags.append("UNVERIFIED_CATALOG_ENTRY")
     elif row.form not in {"unknown", drug["form"]}:
         flags.append("CONFLICT_DETECTED")
-
-    flags = apply_secondary_triage(row, flags)
     return drug["id"] if drug else None, list(dict.fromkeys(flags))
+
+
+def secondary_flags(row: MedicineExtraction) -> tuple[str, ...]:
+    directions = " ".join(value or "" for value in (row.raw_pattern, row.raw_frequency, row.raw_instructions))
+    directions = directions.translate(str.maketrans("–—−", "---"))
+    # Send only recognized notation, never the photo or fragments of free-text OCR.
+    signals = [value for value in PATTERN.findall(directions)
+               if re.fullmatch(r"[012](?:\s*-\s*[012]){2,3}", value)]
+    signals.extend(FREQUENCY.findall(directions))
+    if UNSUPPORTED.search(directions):
+        signals.append("unsupported directions")
+    if LIQUID.search(directions) or row.form == "syrup":
+        signals.append("syrup")
+    return triage_secondary(f"{row.form} {' '.join(dict.fromkeys(signals))}") if signals else ()

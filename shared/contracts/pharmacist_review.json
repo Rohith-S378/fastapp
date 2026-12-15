@@ -49,6 +49,8 @@
       "properties": {
         "rx_id": {"type": "string", "format": "uuid"},
         "claim_token": {"$ref": "#/definitions/ClaimToken"},
+        "action": {"enum": ["approved", "rejected", "needs_clarification"], "default": "approved"},
+        "pharmacist_id": {"type": ["string", "null"]},
         "medicine_count": {"type": "integer", "minimum": 1},
         "medicines": {
           "type": "array",

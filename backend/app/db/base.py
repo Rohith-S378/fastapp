@@ -1,168 +1,142 @@
 import hashlib
+import hmac
 import json
 import secrets
 import sqlite3
 from contextlib import closing
 from uuid import uuid4
 
+from sqlalchemy.orm import DeclarativeBase
+
+from ..safety_gate.approval import json_text, prepare_approval
+from ..schemas.prescription import PharmacistApprovalRequest
+from .audit import append_audit_log
 from .db_utils import get_db_path
-from .audit import init_audit_table, append_audit_log
+
+
+class Base(DeclarativeBase):
+    """Base class for SQLAlchemy ORM models."""
+
+
+class ReviewClosed(ValueError):
+    pass
+
+
+def _create_prescriptions(db: sqlite3.Connection) -> None:
+    db.execute(
+        """CREATE TABLE IF NOT EXISTS prescriptions (
+            rx_id TEXT PRIMARY KEY,
+            claim_token_hash TEXT NOT NULL,
+            status TEXT NOT NULL,
+            review_json TEXT NOT NULL,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )"""
+    )
 
 
 def init_db() -> None:
-    path = get_db_path()
-    if str(path) == ":memory:":
-        return
-    with closing(sqlite3.connect(path)) as db, db:
-        db.execute(
-            """CREATE TABLE IF NOT EXISTS prescriptions (
-                rx_id TEXT PRIMARY KEY,
-                claim_token_hash TEXT NOT NULL,
-                status TEXT NOT NULL,
-                review_json TEXT NOT NULL,
-                approved_plan_json TEXT,
-                raw_payload TEXT,
-                signature TEXT,
-                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-            )"""
-        )
-    init_audit_table()
+    with closing(sqlite3.connect(get_db_path())) as db, db:
+        _create_prescriptions(db)
 
 
 def save_upload(status: str, review_data: dict) -> tuple[str, str]:
-    path = get_db_path()
-    if str(path) == ":memory:":
-        return "test_rx_id", "test_token"
     rx_id = str(uuid4())
     claim_token = secrets.token_urlsafe(32)
     token_hash = hashlib.sha256(claim_token.encode("ascii")).hexdigest()
-    with closing(sqlite3.connect(path)) as db, db:
+
+    with closing(sqlite3.connect(get_db_path())) as db, db:
+        _create_prescriptions(db)
         db.execute(
-            "INSERT INTO prescriptions (rx_id, claim_token_hash, status, review_json) VALUES (?, ?, ?, ?)",
+            "INSERT INTO prescriptions (rx_id, claim_token_hash, status, review_json) "
+            "VALUES (?, ?, ?, ?)",
             (rx_id, token_hash, status, json.dumps(review_data, ensure_ascii=False)),
         )
+
     return rx_id, claim_token
 
 
-def get_prescription(rx_id: str) -> dict | None:
-    path = get_db_path()
-    if str(path) == ":memory:":
+def get_upload_status(rx_id: str) -> tuple[str, dict] | None:
+    with closing(sqlite3.connect(get_db_path())) as db:
+        row = db.execute(
+            "SELECT status, review_json FROM prescriptions WHERE rx_id = ?",
+            (rx_id,),
+        ).fetchone()
+
+    if row is None:
         return None
-    with closing(sqlite3.connect(path)) as db:
-        cursor = db.execute(
-            "SELECT rx_id, claim_token_hash, status, review_json, approved_plan_json, raw_payload, signature "
-            "FROM prescriptions WHERE rx_id = ?",
+
+    status, review_json = row
+    review_data = json.loads(review_json)
+    if not isinstance(review_data, dict):
+        raise ValueError("Stored prescription review data is invalid")
+    return status, review_data
+
+
+def claim_upload(rx_id: str, claim_token: str, reviewer_id: str) -> tuple[str, dict] | None:
+    token_hash = hashlib.sha256(claim_token.encode("utf-8")).hexdigest()
+
+    with closing(sqlite3.connect(get_db_path())) as db, db:
+        db.execute("BEGIN IMMEDIATE")
+        row = db.execute(
+            "SELECT claim_token_hash, status, review_json FROM prescriptions WHERE rx_id = ?",
             (rx_id,),
-        )
-        row = cursor.fetchone()
-        if not row:
+        ).fetchone()
+        if row is None:
             return None
-        return {
-            "rx_id": row[0],
-            "claim_token_hash": row[1],
-            "status": row[2],
-            "review_json": json.loads(row[3]),
-            "approved_plan_json": json.loads(row[4]) if row[4] else None,
-            "raw_payload": row[5],
-            "signature": row[6],
-        }
+
+        stored_hash, status, review_json = row
+        if not hmac.compare_digest(stored_hash, token_hash):
+            raise PermissionError("Invalid claim token")
+
+        review_data = json.loads(review_json)
+        if not isinstance(review_data, dict):
+            raise ValueError("Stored prescription review data is invalid")
+        owner = review_data.get("reviewer_id")
+        if owner and owner != reviewer_id:
+            raise PermissionError("This claim belongs to another reviewer")
+        # Records created by the alternate router lacked authenticated review ownership.
+        if status in {"pending_review", "pharmacist_claimed", "in_review", "flagged_conflict", "approved"} and not owner:
+            review_data["reviewer_id"] = reviewer_id
+            db.execute(
+                "UPDATE prescriptions SET status = ?, review_json = ? WHERE rx_id = ?",
+                ("pharmacist_claimed", json_text(review_data), rx_id),
+            )
+            status = "pharmacist_claimed"
+
+    return status, review_data
 
 
-def claim_prescription(rx_id: str, claim_token: str) -> tuple[bool, str]:
-    path = get_db_path()
-    if str(path) == ":memory:":
-        return True, "claimed"
-    claim_token_hash = hashlib.sha256(claim_token.encode("ascii")).hexdigest()
-    with closing(sqlite3.connect(path)) as db, db:
-        cursor = db.execute(
-            "SELECT status FROM prescriptions WHERE rx_id = ? AND claim_token_hash = ?",
-            (rx_id, claim_token_hash),
-        )
-        row = cursor.fetchone()
-        if not row:
-            return False, "not_found"
-        if row[0] not in ("pending_review", "flagged_conflict"):
-            return False, f"invalid_status:{row[0]}"
-        db.execute(
-            "UPDATE prescriptions SET status = 'in_review' WHERE rx_id = ?",
-            (rx_id,),
-        )
-    return True, "claimed"
+def approve_upload(request: PharmacistApprovalRequest, reviewer_id: str) -> dict | None:
+    rx_id = str(request.rx_id)
+    claim_hash = hashlib.sha256(request.claim_token.encode("utf-8")).hexdigest()
+    submission = request.model_dump(mode="json", exclude={"claim_token", "action", "pharmacist_id"})
+    submission["medicines"].sort(key=lambda row: row["row_number"])
+    submission_hash = hashlib.sha256(json_text(submission).encode("utf-8")).hexdigest()
 
+    with closing(sqlite3.connect(get_db_path())) as db, db:
+        db.execute("BEGIN IMMEDIATE")
+        row = db.execute("SELECT claim_token_hash, status, review_json FROM prescriptions WHERE rx_id = ?", (rx_id,)).fetchone()
+        if row is None:
+            return None
+        stored_hash, status, review_json = row
+        review = json.loads(review_json)
+        if not isinstance(review, dict):
+            raise ValueError("Stored prescription review data is invalid")
+        if not hmac.compare_digest(stored_hash, claim_hash) or review.get("reviewer_id") != reviewer_id:
+            raise PermissionError("This prescription is not claimed by the current reviewer")
+        if status == "signed" and request.action == "approved" and review.get("approval_request_hash") == submission_hash:
+            return {"status": "approved", **review["signed_plan"], "surplus": review["approval_surplus"]}
+        if status != "pharmacist_claimed":
+            raise ReviewClosed("This prescription is no longer open for approval")
 
-def approve_prescription(
-    rx_id: str,
-    claim_token: str,
-    pharmacist_id: str,
-    approved_plan: dict,
-    raw_payload: str,
-    signature: str,
-    original_extraction: dict,
-    review_changes: dict,
-    plan_hash: str,
-) -> bool:
-    path = get_db_path()
-    if str(path) == ":memory:":
-        return True
-    claim_token_hash = hashlib.sha256(claim_token.encode("ascii")).hexdigest()
-    with closing(sqlite3.connect(path)) as db, db:
-        cursor = db.execute(
-            "SELECT status FROM prescriptions WHERE rx_id = ? AND claim_token_hash = ?",
-            (rx_id, claim_token_hash),
-        )
-        row = cursor.fetchone()
-        if not row or row[0] != "in_review":
-            return False
-        db.execute(
-            """UPDATE prescriptions SET
-                status = 'approved',
-                approved_plan_json = ?,
-                raw_payload = ?,
-                signature = ?
-            WHERE rx_id = ?""",
-            (json.dumps(approved_plan, ensure_ascii=False), raw_payload, signature, rx_id),
-        )
-    append_audit_log(rx_id, "approved", pharmacist_id, original_extraction, review_changes, plan_hash)
-    return True
+        if request.action != "approved":
+            append_audit_log(db, rx_id, request.action, reviewer_id, {"action": request.action})
+            db.execute("UPDATE prescriptions SET status = ? WHERE rx_id = ?", (request.action, rx_id))
+            return {"status": request.action}
 
-
-def reject_prescription(rx_id: str, claim_token: str, pharmacist_id: str, review_changes: dict, original_extraction: dict) -> bool:
-    path = get_db_path()
-    if str(path) == ":memory:":
-        return True
-    claim_token_hash = hashlib.sha256(claim_token.encode("ascii")).hexdigest()
-    with closing(sqlite3.connect(path)) as db, db:
-        cursor = db.execute(
-            "SELECT status FROM prescriptions WHERE rx_id = ? AND claim_token_hash = ?",
-            (rx_id, claim_token_hash),
-        )
-        row = cursor.fetchone()
-        if not row or row[0] != "in_review":
-            return False
-        db.execute(
-            "UPDATE prescriptions SET status = 'rejected' WHERE rx_id = ?",
-            (rx_id,),
-        )
-    append_audit_log(rx_id, "rejected", pharmacist_id, original_extraction, review_changes, "rejected")
-    return True
-
-
-def needs_clarification_prescription(rx_id: str, claim_token: str, pharmacist_id: str, review_changes: dict, original_extraction: dict) -> bool:
-    path = get_db_path()
-    if str(path) == ":memory:":
-        return True
-    claim_token_hash = hashlib.sha256(claim_token.encode("ascii")).hexdigest()
-    with closing(sqlite3.connect(path)) as db, db:
-        cursor = db.execute(
-            "SELECT status FROM prescriptions WHERE rx_id = ? AND claim_token_hash = ?",
-            (rx_id, claim_token_hash),
-        )
-        row = cursor.fetchone()
-        if not row or row[0] != "in_review":
-            return False
-        db.execute(
-            "UPDATE prescriptions SET status = 'needs_clarification' WHERE rx_id = ?",
-            (rx_id,),
-        )
-    append_audit_log(rx_id, "needs_clarification", pharmacist_id, original_extraction, review_changes, "clarification")
-    return True
+        envelope, diff = prepare_approval(request, review)
+        append_audit_log(db, rx_id, "approved", reviewer_id, {**diff, "signature": envelope["signature"]},
+                         hashlib.sha256(envelope["raw_payload"].encode("utf-8")).hexdigest())
+        review.update(signed_plan=envelope, approval_request_hash=submission_hash, approval_surplus=diff["surplus"])
+        db.execute("UPDATE prescriptions SET status = 'signed', review_json = ? WHERE rx_id = ?", (json_text(review), rx_id))
+    return {"status": "approved", **envelope, "surplus": diff["surplus"]}
