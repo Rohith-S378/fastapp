@@ -70,6 +70,7 @@ See [demo and regression checks](docs/demo-regression.md) for the local Chrome r
 - [x] Record pharmacist approvals in an append-only, hash-chained SQLite audit log with the previous hash, reviewer ID, and review changes.
 - [x] Connect Sharvesh's secondary classifier so it can add escalation flags while preserving deterministic blocks.
 - [x] Mount Yogesh's card and sticker PDF routes.
+- [x] Run synthetic release regressions for pattern-only dosing, sticker labels, approval guards, old SQLite databases, and bearer-auth CORS.
 - [ ] Verify the live upload, pharmacist review, approval, and signed plan handoff with the frontend team.
 
 ### Shyam Shivaji J — Patient PWA and offline dose engine
