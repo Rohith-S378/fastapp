@@ -121,3 +121,5 @@ class PharmacistApprovalRequest(PharmacistClaimRequest):
     model_config = ConfigDict(extra="forbid")
     medicine_count: StrictInt = Field(ge=1)
     medicines: list[ApprovalRow] = Field(min_length=1, max_length=30)
+    action: Literal["approved", "rejected", "needs_clarification"] = "approved"
+    pharmacist_id: str | None = None

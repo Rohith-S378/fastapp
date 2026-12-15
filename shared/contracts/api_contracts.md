@@ -132,7 +132,9 @@ Errors use FastAPI's standard `{"detail": "..."}` response shape.
 
 Send the assigned reviewer's bearer key with the JSON body defined by [ApproveRequest](pharmacist_review.json). Confirm every original row and include the medicine count, verified catalogue IDs, dispensing quantities, and schedule anchors. Times use Asia/Kolkata. If the prescription uses a frequency abbreviation without a numeric dose pattern, each slot also needs an explicit pill quantity.
 
-Success returns HTTP 200 with `raw_payload`, `signature`, and a `surplus` array. Each surplus entry carries `row_number`, `required`, and `dispensed`. Shortages, unresolved safety flags, and discrepancies return HTTP 400. An identical retry by the signing reviewer returns the stored result. A different approval submitted after signing returns HTTP 409. The patient status endpoint exposes the signed envelope once the approval transaction completes.
+Successful approval returns HTTP 200 with `status: "approved"`, `raw_payload`, `signature`, and a `surplus` array. Each surplus entry carries `row_number`, `required`, and `dispensed`. Shortages, unresolved safety flags, and discrepancies return HTTP 400. An identical retry by the signing reviewer returns the stored result. A different approval submitted after signing returns HTTP 409. The patient status endpoint exposes the signed envelope once the approval transaction completes.
+
+The assigned reviewer can also submit `action: "rejected"` or `action: "needs_clarification"`. These decisions return their status without an envelope. The patient sees `rejected` or `pending_review`, respectively. The bearer key supplies the audit reviewer ID. The legacy `pharmacist_id` field has no effect on reviewer identity.
 
 ## Approved PDFs
 
