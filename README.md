@@ -8,15 +8,17 @@ Pipeline: upload → Gemini Vision extraction → Indian-notation safety gate �
 
 `backend/app/` contains the FastAPI prescription upload flow. `shared/` holds the API contract, drug catalogue, identity and audio mappings, and mock responses.
 
-## Run the pharmacist preview
+## Run the shared frontend
 
 ```sh
-cd frontend/src/pharmacist
+cd frontend
 npm ci
 npm run dev
 ```
 
-Open the `/pharmacist/` page and select **Open demo prescription** to review the synthetic conflict case. For manual entry, use prescription ID `rx_upload_conflict_001` and claim token `demo-claim-token`. A claim QR can contain those values as JSON keys `rx_id` and `claim_token`.
+Open `/` for the patient language and camera screens or `/pharmacist` for the pharmacist portal. The frontend uses the live API by default. Set `VITE_USE_MOCKS=true` in `frontend/.env.local` to use synthetic data, then restart Vite. In mock mode, select **Open demo prescription** on the pharmacist route or enter prescription ID `rx_upload_conflict_001` and claim token `demo-claim-token`.
+
+Append `?demo=true` to enable the demo clock. On the patient route in mock mode, choose a language and use the flask icon to preview the signed sample routine. From the frontend directory, run `npm run build` and `npm run preview` to test the production service worker. See the [mobile integration checklist](docs/mobile-frontend-integration.md) for HTTPS, API routing, and Android testing.
 
 ## Team ownership
 
@@ -42,10 +44,10 @@ See the [backend dependency handoffs](docs/backend-dependency-handoffs.md) for s
 
 ### Rohith S — Crypto, PWA setup, and integration
 
-- [ ] Bootstrap Vite, React, Tailwind, and React Router with patient `/` and pharmacist `/pharmacist` routes.
-- [ ] Configure the PWA service worker to precache pictograms and EN, TA, and HI audio for airplane mode.
-- [ ] Add `frontend/src/shared/api.js` with the six REST endpoints and the `VITE_USE_MOCKS` switch.
-- [ ] Add `demoClock.js` with `?demo=true` controls for time advance, repeat, and expiry.
+- [x] Bootstrap Vite, React, Tailwind, and React Router with patient `/` and pharmacist `/pharmacist` routes.
+- [x] Configure the PWA service worker to precache pictograms and EN, TA, and HI audio for airplane mode.
+- [x] Add `frontend/src/shared/api.js` with the six REST endpoints and the `VITE_USE_MOCKS` switch.
+- [x] Add `demoClock.js` with `?demo=true` controls for time advance, repeat, and expiry.
 - [x] Add the Ed25519 key generator and `sign_raw_payload()` using keys configured through the environment.
 - [x] Verify the raw UTF-8 plan against the pinned public key before parsing JSON. Check that a one-byte edit fails verification.
 - [ ] Connect both frontends to FastAPI and turn off mock mode for live integration.
@@ -71,10 +73,10 @@ See the [backend dependency handoffs](docs/backend-dependency-handoffs.md) for s
 
 ### Shyam Shivaji J — Patient PWA and offline dose engine
 
-- [ ] Build the single-screen patient flow against `mock_clean_approved_plan.json` for the initial checkpoint.
-- [ ] Play offline audio clips in sequence with tap-to-replay and distinct due and repeat chimes.
-- [ ] Build the zero-text EN, TA, and HI language picker with audio previews.
-- [ ] Build the camera upload screen with consent and the audio prompt.
+- [x] Build the single-screen patient flow and signed routine preview derived from `mock_clean_approved_plan.json`.
+- [x] Play offline audio clips in sequence with tap-to-replay and distinct due and repeat chimes.
+- [x] Build the zero-text EN, TA, and HI language picker with audio previews.
+- [x] Build the camera upload screen with consent and the audio prompt.
 - [ ] Show the pending claim QR without patient information and poll the prescription status.
 - [ ] Show the idle Sun-to-Moon arc and next-dose marker.
 - [ ] Show one due card at a time with dot progress, a color and shape badge, tablet or capsule silhouettes, food icons, replay, and a large confirmation button.
