@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, FlaskConical, Globe2, Volume2 } from 'lucide-react';
 import { useLocation } from 'react-router';
+import BrandMark from '../shared/BrandMark.jsx';
 import { api, mockApprovedPlan, useMocks } from '../shared/api.js';
 import { isDemoClockEnabled } from '../shared/demoClock.js';
 import { createAudioPlayer, languages } from './audio/player.js';
@@ -12,6 +13,7 @@ import RoutineScreen from './screens/RoutineScreen.jsx';
 import './patient.css';
 
 const languageKey = 'maatra-patient-language';
+const handoffKey = 'maatra-patient-handoff';
 const maxPhotoSize = 8 * 1024 * 1024;
 const supportedPhotos = ['image/jpeg', 'image/png', 'image/webp'];
 const barriers = {
@@ -49,6 +51,7 @@ export default function PatientApp() {
     status === 'tampered' ? 'tampered' : revoked ? planStatus : null;
   const barrier = condition && !dismissed ? barriers[condition] : null;
   const activeRoutine = routine && !revoked && !result;
+  const intake = choosing || (!barrier && !activeRoutine && status !== 'loading');
 
   useEffect(() => () => { upload.current?.abort(); player.dispose(); }, [player]);
   useEffect(() => {
@@ -56,7 +59,16 @@ export default function PatientApp() {
     if (status === 'ready' && language && !routine && !returned.current && !result && !photo &&
         rxId && /^[A-Za-z0-9_-]{1,128}$/.test(rxId)) {
       returned.current = true;
-      setResult({ rx_id: rxId });
+      if (useMocks) {
+        setResult({ rx_id: rxId });
+      } else {
+        try {
+          const handoff = JSON.parse(localStorage.getItem(handoffKey));
+          if (handoff?.rx_id === rxId && typeof handoff.patient_token === 'string' && handoff.patient_token) {
+            setResult({ rx_id: rxId, patient_token: handoff.patient_token });
+          }
+        } catch { /* The intact upload tab can still poll. */ }
+      }
     }
   }, [language, photo, result, routine, search, status]);
 
@@ -105,10 +117,17 @@ export default function PatientApp() {
     try {
       const response = await api.uploadPrescription(photo, true, { signal: controller.signal });
       if (controller.signal.aborted) return;
+      if (!useMocks && response.patient_token) {
+        try {
+          localStorage.setItem(handoffKey, JSON.stringify({ rx_id: response.rx_id, patient_token: response.patient_token }));
+        } catch { /* The upload tab can poll using the in-memory token. */ }
+      }
       setResult(response);
       setPhoto(null);
       setDismissed(false);
-      if (response.status !== 'rejected_out_of_scope') say(language, ['state_pending_qr']);
+      if (!['rejected', 'rejected_out_of_scope'].includes(response.status)) {
+        say(language, response.claim_token ? ['patient_upload_sent', 'state_pending_qr'] : ['patient_upload_sent']);
+      }
     } catch {
       if (!controller.signal.aborted) setFailed(true);
     } finally {
@@ -144,11 +163,11 @@ export default function PatientApp() {
   }
 
   return (
-    <main className="patient-shell">
+    <main className={`patient-shell${intake ? ' patient-intake' : ''}`}>
       <h1 className="sr-only">Patient routine</h1>
       <div className="patient-surface">
         <div className="patient-toolbar">
-          <img src="/icon-192.png" width="32" height="32" alt="" />
+          <BrandMark />
           <div className="patient-actions">
             {demo && !choosing && !photo && !result && !activeRoutine && !barrier && status !== 'loading' &&
               <button className="patient-button patient-tool" type="button" aria-label="Open demo routine" onClick={openExample}>
@@ -175,9 +194,10 @@ export default function PatientApp() {
           activeRoutine ? <RoutineScreen key={routine.envelope.signature} routine={routine} language={language}
             speak={say} stopAudio={player.stop} record={record} undo={undo} demo={demo} /> :
           status === 'loading' ? <section className="patient-stage" aria-label="Checking saved routine" aria-busy="true" /> :
-          <EmptyScanScreen language={language} hasPhoto={Boolean(photo)} sending={sending} failed={failed}
-            onSelect={selectPhoto} onCancel={returnToScan} onSend={sendPhoto} onSpeak={() => scanPrompt()} />}
+          <EmptyScanScreen language={language} photo={photo} sending={sending} failed={failed}
+            onSelect={selectPhoto} onRetake={returnToScan} onSend={sendPhoto} onSpeak={() => scanPrompt()} />}
         {audioFailed && <p className="sr-only" role="status">Audio could not play. Tap the speaker to try again.</p>}
+        {intake && <div className="patient-botanical" aria-hidden="true" />}
       </div>
     </main>
   );

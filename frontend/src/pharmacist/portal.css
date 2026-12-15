@@ -31,7 +31,7 @@
 .pharmacist-portal :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 .pharmacist-portal svg { flex: none; }
 
-.pharmacist-portal .portal-header { background: var(--surface); border-bottom: 1px solid var(--line); }
+.pharmacist-portal .portal-header { background: var(--maatra-paper); border-bottom: 1px solid var(--line); }
 .pharmacist-portal .portal-header-inner {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -42,11 +42,7 @@
   padding: 12px 16px 8px;
 }
 .pharmacist-portal .portal-brand { display: flex; align-items: center; gap: 9px; }
-.pharmacist-portal .brand-icon {
-  flex: none;
-  border-radius: 8px;
-}
-.pharmacist-portal .portal-wordmark { display: block; font-size: .9375rem; line-height: 1.15; font-weight: 760; letter-spacing: .09em; }
+.pharmacist-portal .portal-wordmark { display: block; color: var(--action); font-size: .9375rem; line-height: 1.15; font-weight: 760; letter-spacing: .09em; }
 .pharmacist-portal .portal-role, .pharmacist-portal .preview-label { font-size: .75rem; color: var(--muted); }
 .pharmacist-portal .preview-label { grid-area: 1 / 2; white-space: nowrap; }
 .pharmacist-portal .portal-steps { grid-column: 1 / -1; display: flex; gap: 6px; }
@@ -57,7 +53,7 @@
   min-height: 44px;
   padding: 6px 10px;
   border: 0;
-  border-radius: 7px;
+  border-radius: 10px;
   background: transparent;
   color: var(--muted);
   font-size: .8125rem;
@@ -123,14 +119,15 @@
   color: #e3f2e9;
 }
 .pharmacist-portal .scanner-stage.is-active { display: grid; }
+.pharmacist-portal .scanner-stage:not(.is-active) { background: var(--action-soft); color: var(--action); }
 .pharmacist-portal .scanner-idle { display: grid; justify-items: center; gap: 12px; font-size: .8125rem; }
 .pharmacist-portal .scan-target {
   display: grid;
   place-items: center;
   width: 87px;
   height: 87px;
-  border: 1px solid #83a99a;
-  border-radius: 9px;
+  border: 1px solid var(--maatra-accent);
+  border-radius: 14px;
 }
 .pharmacist-portal .camera-preview { display: block; width: 100%; max-height: 230px; object-fit: contain; }
 .pharmacist-portal .scanner-feedback { margin: 0; padding: 8px; font-size: .8125rem; text-align: center; }
