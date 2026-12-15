@@ -45,8 +45,16 @@ export default function PharmacistPortal({ claimPrescription = claimDemo, isDemo
 
   async function signReview(medicines) {
     const result = await approvePrescription({ ...session.credentials, medicine_count: count, medicines }, { reviewerKey: session.reviewerKey });
-    await verifyPlan(result, signingPublicKey);
-    setSession((current) => current === session ? { ...current, signed: result } : current);
+    if (result?.status !== undefined && result.status !== 'approved') throw new Error('Approval was not confirmed');
+    const plan = await verifyPlan(result, signingPublicKey);
+    if (!Array.isArray(plan?.medicines) || !plan.medicines.length || plan.status === 'rejected' || plan.status === 'stopped') {
+      throw new Error('Invalid approved plan');
+    }
+    const surplus = Array.isArray(result.surplus) ? result.surplus.filter((entry) =>
+      Number.isSafeInteger(entry?.row_number) && entry.row_number > 0 &&
+      Number.isSafeInteger(entry.required) && entry.required > 0 &&
+      Number.isSafeInteger(entry.dispensed) && entry.dispensed > entry.required) : [];
+    setSession((current) => current === session ? { ...current, signed: { medicines: plan.medicines, surplus } } : current);
   }
 
   return (
@@ -85,7 +93,7 @@ export default function PharmacistPortal({ claimPrescription = claimDemo, isDemo
             onVerified={(verified) => setSession({ ...session, count: verified })} />
         )}
         {step === 'review' && <ReviewTriagePage review={review} onApprove={approvePrescription ? signReview : null} />}
-        {step === 'signed' && <SignedReviewPage rxId={review.rx_id} surplus={signed.surplus ?? []}
+        {step === 'signed' && <SignedReviewPage rxId={review.rx_id} medicines={signed.medicines} surplus={signed.surplus}
           downloadCard={() => downloadCard(review.rx_id, { reviewerKey: session.reviewerKey })}
           downloadStickers={() => downloadStickers(review.rx_id, { reviewerKey: session.reviewerKey })} />}
       </main>

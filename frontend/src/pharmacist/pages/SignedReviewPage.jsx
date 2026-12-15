@@ -1,8 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { Download, ShieldCheck } from 'lucide-react';
 import QRCode from 'qrcode';
+import pictograms from '../../../../shared/catalog/identity_and_pictograms.json';
 
-export default function SignedReviewPage({ rxId, surplus, downloadCard, downloadStickers }) {
+const identities = new Map(pictograms.identities.map((identity) => [identity.identity_id, identity]));
+
+export default function SignedReviewPage({ rxId, medicines, surplus, downloadCard, downloadStickers }) {
   const [qr, setQr] = useState(null);
   const [error, setError] = useState('');
   const [pending, setPending] = useState(false);
@@ -39,16 +42,28 @@ export default function SignedReviewPage({ rxId, surplus, downloadCard, download
     <header className="page-heading"><div>
       <h1 id="review-title" tabIndex={-1}>Prescription signed</h1>
       <p className="prescription-id">{rxId}</p>
-    </div><ShieldCheck size={34} aria-hidden="true" /></header>
+    </div><span className="count-verified signed-status"><ShieldCheck size={17} aria-hidden="true" /> Signature verified</span></header>
     <div className="signed-panel">
       <div>
         <h2>Return to the patient</h2>
-        {qr && <img src={qr} width="180" height="180" alt="Return QR for the patient" />}
+        {qr && <img className="return-qr" src={qr} width="180" height="180" alt="Return QR for the patient" />}
         <a href={patientUrl} target="_blank" rel="noreferrer">Open patient link</a>
       </div>
       <div>
+        <h2>Assigned medicine identities</h2>
+        <ol className="signed-identities">
+          {medicines.map((med, index) => {
+            const identity = identities.get(med?.identity_id);
+            return (
+              <li key={index}>
+                {identity && <img src={`${import.meta.env.BASE_URL}pictograms/${identity.badge_svg}`} width="30" height="30" alt="" />}
+                <span><strong>Medicine {index + 1}</strong> {identity
+                  ? `${identity.color_name} ${identity.shape_name}` : 'Assigned identity unavailable'}</span>
+              </li>
+            );
+          })}
+        </ol>
         <h2>Print materials</h2>
-        {surplus.length > 0 && <p role="status">Surplus quantities were recorded in the approval audit.</p>}
         <div className="claim-demo-buttons">
           <button className="secondary-button" type="button" disabled={pending} onClick={() => download(downloadCard, 'maatra-card.pdf')}>
             <Download size={16} aria-hidden="true" /> Download card
@@ -57,6 +72,14 @@ export default function SignedReviewPage({ rxId, surplus, downloadCard, download
             <Download size={16} aria-hidden="true" /> Download stickers
           </button>
         </div>
+        {surplus.length > 0 && (
+          <div className="signed-surplus">
+            <h2>Surplus recorded by the server</h2>
+            <ul>{surplus.map(({ row_number, dispensed, required }) => (
+              <li key={row_number}>Source row {row_number} · {dispensed} dispensed · {required} required</li>
+            ))}</ul>
+          </div>
+        )}
         {error && <p className="inline-error" role="alert">{error}</p>}
       </div>
     </div>

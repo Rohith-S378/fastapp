@@ -96,6 +96,7 @@ See the [backend dependency handoffs](docs/backend-dependency-handoffs.md) for s
 - [x] Define the claim response and pharmacist approval request fields for backend integration.
 - [x] Require the pharmacist to independently count the prescription's medicine lines before unlocking the extracted rows.
 - [x] Review one medicine at a time on mobile, tablet, and desktop, preserving source row numbers, safety flags, and catalogue drafts. See the [pharmacist integration notes](frontend/src/pharmacist/DESIGN.md).
+- [x] Decode evidence for every source row before signing can proceed, preserve drafts on approval errors, and distinguish local confirmation from server verification. The [pharmacist integration notes](frontend/src/pharmacist/DESIGN.md) describe the live dependencies.
 - [x] Hide frequency and duration for handwritten or flagged rows, require blind entry, and block mismatches. Prefill clean printed rows and still require count, quantity, and row confirmation.
 - [x] Compare the dispensed count with the plan total. Block shortages and show an informational note for surplus.
 - [x] Add schedule anchors, grace window, high-risk toggle, and a required confirmation on each row before approval.
