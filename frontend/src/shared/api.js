@@ -30,3 +30,4 @@ const live = {
 const mocks = useMocks ? await import('./apiMocks.js') : null;
 export const api = mocks?.mockApi ?? live;
 export const mockSigningPublicKey = mocks?.mockSigningPublicKey;
+export const mockApprovedPlan = mocks?.mockApprovedPlan;
