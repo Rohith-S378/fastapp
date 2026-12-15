@@ -19,6 +19,7 @@ export default function MedicineCountPage({ rxId, expectedCount, onVerified }) {
       return;
     }
     input.current.focus();
+    input.current.select();
   }
 
   return (

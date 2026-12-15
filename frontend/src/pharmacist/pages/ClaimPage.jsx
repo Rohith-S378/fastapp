@@ -23,7 +23,7 @@ export default function ClaimPage({ onClaim, demoCredentials, cleanDemoCredentia
     }
     setRxId(credentials.rx_id);
     setToken(credentials.claim_token);
-    setNotice('Claim details scanned. Select Continue to verify the count.');
+    setNotice('Claim details scanned. Continue to open the prescription.');
     submitButton.current?.focus();
   }, []);
 

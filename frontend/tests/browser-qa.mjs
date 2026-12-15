@@ -6,6 +6,7 @@ import { chromium } from 'playwright';
 
 const origin = process.env.MAATRA_QA_URL ?? 'http://127.0.0.1:4331';
 const evidence = process.env.MAATRA_QA_OUTPUT;
+const screenshots = process.env.MAATRA_QA_SCREENSHOTS ?? evidence;
 const publicDir = new URL('../public/', import.meta.url);
 const chrome = process.env.MAATRA_QA_CHROME;
 const browser = await chromium.launch({
@@ -52,13 +53,30 @@ async function patientScreen(name) {
   assert.deepEqual(visibleText, [], `Visible patient text on ${name}`);
 }
 
-async function openClaim(name, count) {
+async function scanClaim(source) {
   await pharmacy.goto(`${origin}/pharmacist`);
-  await pharmacy.getByRole('button', { name, exact: true }).click();
-  if (count) {
-    await pharmacy.getByLabel('Total medicines counted').fill(String(count));
-    await pharmacy.getByRole('button', { name: 'Verify count' }).click();
-  }
+  await pharmacy.evaluate((src) => {
+    navigator.mediaDevices.getUserMedia = async () => {
+      const image = new Image();
+      image.src = src;
+      await image.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = image.width;
+      canvas.height = image.height;
+      const context = canvas.getContext('2d');
+      const stream = canvas.captureStream(10);
+      const draw = () => context.drawImage(image, 0, 0);
+      draw();
+      const timer = setInterval(() => {
+        if (stream.active) draw();
+        else clearInterval(timer);
+      }, 100);
+      return stream;
+    };
+  }, source);
+  await pharmacy.getByRole('button', { name: 'Scan claim QR' }).click();
+  await pharmacy.getByText(/Claim details scanned/).waitFor();
+  await pharmacy.getByRole('button', { name: 'Continue' }).click();
 }
 
 async function enterRow({ frequency, food, quantity }) {
@@ -74,9 +92,9 @@ async function enterRow({ frequency, food, quantity }) {
 }
 
 async function snapshot(page, name) {
-  if (!evidence) return;
-  await page.screenshot({ path: join(evidence, `${name}.png`), fullPage: true });
-  await new Promise((resolve) => setTimeout(resolve, 1200));
+  if (!screenshots) return;
+  await page.screenshot({ path: join(screenshots, `${name}.png`), fullPage: true });
+  if (evidence) await new Promise((resolve) => setTimeout(resolve, 1200));
 }
 
 function elapsed(scene) {
@@ -84,7 +102,7 @@ function elapsed(scene) {
 }
 
 try {
-  if (evidence) await mkdir(evidence, { recursive: true });
+  if (screenshots) await mkdir(screenshots, { recursive: true });
   await patient.goto(`${origin}/?demo=true`);
   await patientScreen('Choose a language');
   await choose(languages[0]);
@@ -92,13 +110,29 @@ try {
   await patient.getByLabel('Prescription photo').setInputFiles(fileURLToPath(new URL('../../assets/sample_rx/rx_clean_pass.jpg', import.meta.url)));
   await patientScreen('Confirm prescription upload');
   await patient.getByRole('button', { name: 'Agree and send photo' }).click();
-  await patient.getByRole('img', { name: 'Claim QR for the pharmacist' }).waitFor();
+  const claimQr = patient.getByRole('img', { name: 'Claim QR for the pharmacist' });
+  await claimQr.waitFor();
   await patientScreen('Prescription claim QR');
   await snapshot(patient, '01-patient-claim');
-  await openClaim('Open clean demo', 1);
+  await scanClaim(await claimQr.getAttribute('src'));
+  await pharmacy.getByLabel('Total medicines counted').fill('1');
+  await pharmacy.getByRole('button', { name: 'Verify count' }).click();
   await pharmacy.getByText(/Count does not match/).waitFor();
   await pharmacy.getByLabel('Total medicines counted').fill('2');
   await pharmacy.getByRole('button', { name: 'Verify count' }).click();
+  const crop = pharmacy.getByRole('article').getByRole('button', { name: /Enlarge crop/ });
+  const dialog = pharmacy.getByRole('dialog', { name: /Prescription crop for/ });
+  for (const width of [360, 390, 768, 1366]) {
+    await pharmacy.setViewportSize({ width, height: 900 });
+    await crop.click();
+    await dialog.waitFor();
+    if (width < 768) await dialog.getByRole('button', { name: 'Close crop' }).click();
+    else await pharmacy.keyboard.press('Escape');
+    await dialog.waitFor({ state: 'hidden' });
+    assert.equal(await crop.evaluate((button) => button === document.activeElement), true);
+    assert.ok(await pharmacy.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `Review overflow at ${width}px`);
+    if (width === 360 || width === 1366) await snapshot(pharmacy, `review-${width}`);
+  }
   const approve = pharmacy.getByRole('button', { name: 'Approve and sign' });
   const first = await enterRow({ frequency: '1-0-1', food: 'after_food', quantity: 10 });
   const firstConfirmation = first.getByLabel('I checked this row against the prescription');
@@ -107,13 +141,26 @@ try {
   assert.equal(await firstConfirmation.isChecked(), false);
   assert.equal(await firstConfirmation.isDisabled(), true);
   await pharmacy.getByRole('button', { name: 'Next', exact: true }).click();
-  await enterRow({ frequency: '1-0-0', food: 'before_food', quantity: 5 });
+  await enterRow({ frequency: '1-0-0', food: 'after_food', quantity: 5 });
   assert.equal(await approve.isDisabled(), true);
-  await pharmacy.getByRole('button', { name: 'Previous', exact: true }).click();
+  await pharmacy.getByRole('navigation', { name: 'Medicine queue' }).getByRole('button', { name: /Row 1/ }).click();
   await first.getByLabel('Dispensed quantity').fill('11');
+  await first.getByText(/surplus will be recorded/).waitFor();
   await first.getByLabel('I checked this row against the prescription').check();
   await approve.click();
+  const approvalError = pharmacy.getByRole('alert').filter({ hasText: 'The server rejected this review' });
+  await approvalError.waitFor();
+  assert.equal(await approvalError.evaluate((alert) => alert === document.activeElement), true);
+  const queue = pharmacy.getByRole('navigation', { name: 'Medicine queue' });
+  await queue.getByRole('button', { name: /Row 2/ }).click();
+  const second = pharmacy.getByRole('article');
+  assert.equal(await second.getByLabel('Food rule').inputValue(), 'after_food');
+  await second.getByLabel('Food rule').selectOption('before_food');
+  await second.getByLabel('I checked this row against the prescription').check();
+  await approve.click();
   await pharmacy.getByRole('heading', { name: 'Prescription signed' }).waitFor();
+  await pharmacy.setViewportSize({ width: 390, height: 900 });
+  await pharmacy.getByRole('list', { name: 'Assigned medicine identities' }).getByRole('listitem').first().waitFor();
   await pharmacy.getByRole('img', { name: 'Return QR for the patient' }).waitFor();
   const returnLink = await pharmacy.getByRole('link', { name: 'Open patient link' }).getAttribute('href');
   assert.equal(new URL(returnLink).searchParams.get('rx'), 'rx_upload_clean_001');
@@ -123,11 +170,13 @@ try {
     assert.ok((await download).suggestedFilename().endsWith('.pdf'));
   }
   await snapshot(pharmacy, '02-pharmacist-signed');
+  await pharmacy.getByRole('button', { name: 'New prescription' }).click();
+  await pharmacy.getByRole('heading', { name: 'Claim prescription' }).waitFor();
   await patient.getByRole('region', { name: 'Waiting for next dose' }).waitFor();
   await patientScreen('Waiting for next dose');
   elapsed('Approval and signed handoff');
 
-  await openClaim('Open demo prescription');
+  await pharmacy.getByRole('button', { name: 'Open demo prescription', exact: true }).click();
   await pharmacy.getByText('CONFLICT_DETECTED', { exact: true }).waitFor();
   assert.equal(await approve.isDisabled(), true);
   await snapshot(pharmacy, '03-conflict-blocked');
