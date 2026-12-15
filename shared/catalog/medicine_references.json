@@ -1,0 +1,139 @@
+{
+  "drug_01": {
+    "scope": "ingredient",
+    "sources": {"NLM · Acetaminophen (paracetamol)": "https://medlineplus.gov/druginfo/meds/a681004.html"},
+    "source_summary": {
+      "uses": "Paracetamol relieves mild to moderate pain and reduces fever.",
+      "precautions": "Check for duplicate paracetamol in other products. Overdose can cause severe liver injury."
+    }
+  },
+  "drug_02": {
+    "scope": "product",
+    "sources": {"GSK India · Calpol prescribing information": "https://india-pharma.gsk.com/media/3g4mchgd/calpol-tablets-oral-suspension-and-paediatric-drops.pdf"},
+    "label_dosing": "For the 500 mg tablet in patients aged 12 years or older, the label lists 500–1,000 mg as needed every 4–6 hours, with a minimum interval of 4 hours and a ceiling of 4,000 mg in 24 hours. Check the label for younger patients, special populations and use with other paracetamol products."
+  },
+  "drug_03": {
+    "scope": "check_formulation",
+    "sources": {"Haleon India · Crocin Advance product leaflet": "https://www.crocin.com/content/dam/cf-consumer-healthcare/panadol/en_in/documents/Crocin%20advance.pdf"},
+    "note": "The manufacturer lists Crocin Advance as 500 mg. The catalogue lists 650 mg. Verify the product and strength against the original prescription and pack."
+  },
+  "drug_04": {
+    "scope": "product",
+    "sources": {"Sanofi India · Combiflam tablet prescribing information": "https://www.sanofi.com/assets/countries/india/docs/consumer-healthcare/for-healthcare-professionals/products-information/Combiflam-Tablets-API-Nov-2024.pdf"},
+    "label_dosing": "The label lists an initial single tablet for adults and adolescents aged 12 years or older who weigh at least 40 kg. It sets a minimum 6-hour interval and a maximum of 3 tablets in 24 hours. Check its limits on duration and contraindications."
+  },
+  "drug_05": {
+    "scope": "ingredient",
+    "sources": {"NLM · Azithromycin": "https://medlineplus.gov/druginfo/meds/a697037.html"}
+  },
+  "drug_06": {
+    "scope": "product",
+    "sources": {"GSK India · Augmentin Duo tablet prescribing information": "https://india-pharma.gsk.com/media/3wpapw52/augmentin-duo-tablets.pdf"},
+    "label_dosing": "For adults and children over 12 years, the label lists one 625 mg tablet every 12 hours for mild to moderate infections and every 8 hours as one option for severe infections. Check the indication, renal adjustment and treatment duration in section 4.2."
+  },
+  "drug_07": {
+    "scope": "ingredient",
+    "sources": {"NLM · Cefixime": "https://medlineplus.gov/druginfo/meds/a690007.html"}
+  },
+  "drug_08": {
+    "scope": "ingredient",
+    "sources": {"NLM · Ciprofloxacin": "https://medlineplus.gov/druginfo/meds/a688016.html"}
+  },
+  "drug_09": {
+    "scope": "product",
+    "sources": {"Alkem · Pan-D prescribing information": "https://www.alkemlabs.com/pdf/adverse/PAN%20D.pdf"},
+    "source_summary": {
+      "uses": "The manufacturer's indication is gastroesophageal reflux disease (GERD).",
+      "precautions": "Review domperidone interactions and the contraindications for prolactinoma, gastrointestinal bleeding, obstruction or perforation."
+    },
+    "label_dosing": "For GERD, section 4.2 of the label lists a single capsule daily, preferably before a meal. Verify the enteric coated pantoprazole and sustained release domperidone formulation and review the contraindications and interactions."
+  },
+  "drug_10": {
+    "scope": "product",
+    "sources": {"Alkem · Pan 20/40 prescribing information": "https://www.alkemlabs.com/pdf/adverse/PAN.pdf"},
+    "label_dosing": "For short-term treatment of erosive esophagitis associated with GERD in adults, the label lists 40 mg once a day for up to 8 weeks. Other indications and age groups have separate instructions in section 4.2."
+  },
+  "drug_11": {
+    "scope": "ingredient",
+    "sources": {"NLM · Omeprazole": "https://medlineplus.gov/druginfo/meds/a693050.html"}
+  },
+  "drug_12": {
+    "scope": "ingredient",
+    "sources": {"NLM · Ranitidine": "https://medlineplus.gov/druginfo/meds/a601106.html"}
+  },
+  "drug_13": {
+    "scope": "ingredient",
+    "sources": {"NLM · Metformin": "https://medlineplus.gov/druginfo/meds/a696005.html"}
+  },
+  "drug_14": {
+    "scope": "ingredient",
+    "sources": {"NLM · Amlodipine": "https://medlineplus.gov/druginfo/meds/a692044.html"}
+  },
+  "drug_15": {
+    "scope": "ingredient",
+    "sources": {"NLM · Telmisartan": "https://medlineplus.gov/druginfo/meds/a601249.html"}
+  },
+  "drug_16": {
+    "scope": "ingredient",
+    "sources": {"NLM · Aspirin": "https://medlineplus.gov/druginfo/meds/a682878.html"}
+  },
+  "drug_17": {
+    "scope": "ingredient",
+    "sources": {"NLM · Atorvastatin": "https://medlineplus.gov/druginfo/meds/a600045.html"}
+  },
+  "drug_18": {
+    "scope": "product",
+    "sources": {"Sanofi India · Allegra tablet prescribing information": "https://www.campus.sanofi/dam/jcr%3A3ee53255-b205-41d7-bf1e-23ce56441873/Allegra%20tablets%20and%20suspension%20API.pdf"},
+    "label_dosing": "For allergic rhinitis in adults and children aged 12 years or older, 120 mg once daily is one regimen listed. See the label for decreased renal function and for the separate doses used for other indications."
+  },
+  "drug_19": {
+    "scope": "ingredient",
+    "sources": {"NLM · Cetirizine": "https://medlineplus.gov/druginfo/meds/a623043.html"}
+  },
+  "drug_20": {
+    "scope": "ingredient",
+    "sources": {
+      "NLM · Montelukast": "https://medlineplus.gov/druginfo/meds/a600014.html",
+      "NLM · Levocetirizine": "https://medlineplus.gov/druginfo/meds/a607056.html"
+    }
+  },
+  "drug_21": {
+    "scope": "ingredient",
+    "sources": {
+      "NLM · Calcium carbonate": "https://medlineplus.gov/druginfo/meds/a601032.html",
+      "NIH · Vitamin D": "https://ods.od.nih.gov/factsheets/VitaminD-HealthProfessional/"
+    }
+  },
+  "drug_22": {
+    "scope": "product",
+    "sources": {"Neurobion India · Neurobion Forte tablets": "https://www.neurobion.com/en-in/neurobion"},
+    "label_dosing": "The Indian manufacturer lists a total of two tablets per day or the amount directed by the prescriber. Confirm the Indian tablet formulation on the pack."
+  },
+  "drug_23": {
+    "scope": "ingredient",
+    "sources": {"NLM · Ascorbic acid": "https://medlineplus.gov/druginfo/meds/a682583.html"}
+  },
+  "drug_24": {
+    "scope": "ingredient",
+    "sources": {"NLM · Clopidogrel": "https://medlineplus.gov/druginfo/meds/a601040.html"}
+  },
+  "drug_25": {
+    "scope": "ingredient",
+    "sources": {"NLM · Levothyroxine": "https://medlineplus.gov/druginfo/meds/a682461.html"}
+  },
+  "drug_26": {
+    "scope": "check_formulation",
+    "sources": {"Benadryl India · Cough product formulations": "https://www.benadryl.co.in/important-product-information"},
+    "note": "Benadryl liquids have different ingredients and concentrations. Verify the variant and amounts per 5 mL. The catalogue’s 50 mL describes pack volume."
+  },
+  "drug_27": {
+    "scope": "check_formulation",
+    "sources": {"Haleon India · Crocin suspension product leaflet": "https://www.crocin.com/content/dam/cf-consumer-healthcare/panadol/en_in/kids/crocinchildrensrange/pdfs/Crocin-suspension-and-Crocin-Suspension-DS-Product-Info.pdf"},
+    "note": "The manufacturer lists two suspension concentrations. Verify the pack concentration and weight-based directions in the leaflet. The catalogue’s 60 mL describes pack volume."
+  },
+  "drug_28": {
+    "scope": "check_formulation",
+    "sources": {"Digene India · Digene Gel product information": "https://www.digeneindia.com/products/"},
+    "note": "Verify the full ingredient list and concentrations from the pack. The catalogue’s 200 mL describes pack volume."
+  }
+}

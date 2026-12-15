@@ -17,6 +17,12 @@ const live = {
   claimPrescription(body, { signal, reviewerKey } = {}) {
     return request('/api/pharmacist/claim', { body, signal, reviewerKey });
   },
+  getMedicineReference(catalogId, { signal, reviewerKey } = {}) {
+    return request(`/api/pharmacist/catalogue/${encodeURIComponent(catalogId)}/reference`, { signal, reviewerKey });
+  },
+  searchMedicineDataset(name, { signal, reviewerKey } = {}) {
+    return request('/api/pharmacist/catalogue/search', { body: { name }, signal, reviewerKey });
+  },
   approvePrescription(body, { signal, reviewerKey } = {}) {
     return request('/api/pharmacist/approve', { body, signal, reviewerKey });
   },

@@ -77,10 +77,33 @@ def _completion(text: str, *, with_reason: bool = False) -> str:
     return value.strip()
 
 
-def triage_secondary(text: str) -> tuple[str, ...]:
-    """Return additional review flags for a redacted line. An empty result clears no existing flags."""
-    if not os.getenv("ADAPTION_TRIAGE_ENDPOINT") or not os.getenv("ADAPTION_TRIAGE_MODEL"):
-        return ()
+@lru_cache(maxsize=1)
+def _load_local_classifier():
+    from scripts.ai.classifier_pipeline.inference.predictor import load_local_model
+
+    configured_path = os.getenv("MAATRA_LOCAL_TRIAGE_MODEL")
+    return load_local_model(Path(configured_path)) if configured_path else load_local_model()
+
+
+def predict_local_label(text: str) -> str:
+    if not text.strip() or len(text) > 2000:
+        raise ValueError("Expected one non-empty prescription line of up to 2000 characters")
+    predictions = _load_local_classifier().predict([text])
+    if len(predictions) != 1 or predictions[0] not in LABELS:
+        raise ValueError("Local classifier returned an unexpected triage label")
+    return predictions[0]
+
+
+def predict_label(text: str) -> str:
+    label = _completion(text)
+    if label not in LABELS:
+        raise ValueError("Unexpected triage label")
+    return label
+
+
+def classify_secondary(text: str) -> AdaptionTriage:
+    if not os.getenv("ADAPTION_TRIAGE_ENDPOINT") and not os.getenv("ADAPTION_TRIAGE_MODEL"):
+        return AdaptionTriage(status="not_configured", label=None, reason=None)
     try:
         value = _completion(text, with_reason=True)
         if value in LABELS:

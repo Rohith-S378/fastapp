@@ -8,15 +8,17 @@ function normalize(value) {
 
 const drugs = catalogue.map((drug) => ({
   ...drug,
-  searchText: normalize([drug.brand_name, drug.generic_name, ...drug.aliases, drug.strength, drug.form].join(' ')),
+  displayStrength: drug.requires_formulation_verification ? 'Verify strength' : drug.strength,
+  searchText: normalize([drug.brand_name, drug.generic_name, ...drug.aliases,
+    drug.requires_formulation_verification ? '' : drug.strength, drug.form].join(' ')),
 }));
 
-export default function DrugAutocomplete({ catalogId, draft, onDraftChange }) {
+export default function DrugAutocomplete({ catalogId, writtenName, draft, onDraftChange }) {
   const id = useId();
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   const selected = drugs.find((drug) => drug.id === (draft ? draft.catalogId : catalogId));
-  const query = draft?.query ?? selected?.brand_name ?? '';
+  const query = draft?.query ?? selected?.brand_name ?? writtenName ?? '';
   const terms = normalize(query).split(' ').filter(Boolean);
   const matches = drugs.filter((drug) => terms.every((term) => drug.searchText.includes(term))).slice(0, 8);
   const showList = open && matches.length > 0;
@@ -59,7 +61,7 @@ export default function DrugAutocomplete({ catalogId, draft, onDraftChange }) {
             <li id={`${id}-${drug.id}`} key={drug.id} role="option" aria-selected={active === index}
               onPointerDown={(event) => event.preventDefault()} onClick={() => choose(drug)}>
               <strong>{drug.brand_name}</strong>
-              <span>{drug.generic_name} · {drug.strength} · {drug.form}</span>
+              <span>{drug.generic_name} · {drug.displayStrength} · {drug.form}</span>
             </li>
           ))}
         </ul>
@@ -67,8 +69,9 @@ export default function DrugAutocomplete({ catalogId, draft, onDraftChange }) {
       {open && !matches.length && <p className="field-feedback" role="status">No matching medicines.</p>}
       {selected && (
         <dl className="drug-details" aria-label="Selected medicine details">
+          <div><dt>Brand</dt><dd>{selected.brand_name}</dd></div>
           <div><dt>Generic</dt><dd>{selected.generic_name}</dd></div>
-          <div><dt>Strength</dt><dd>{selected.strength}</dd></div>
+          <div><dt>{selected.form === 'syrup' ? 'Pack size' : 'Strength'}</dt><dd>{selected.displayStrength}</dd></div>
           <div><dt>Form</dt><dd>{selected.form}</dd></div>
         </dl>
       )}

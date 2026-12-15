@@ -27,6 +27,7 @@
     "strength": "650mg",
     "form": "tablet",
     "in_scope_v1": true,
+    "requires_formulation_verification": true,
     "default_high_risk": false
   },
   {
