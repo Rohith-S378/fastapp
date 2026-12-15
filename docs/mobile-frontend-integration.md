@@ -2,6 +2,8 @@
 
 The patient route, `/`, supports language selection, consent-gated prescription uploads, a claim QR, and an offline routine after signature verification. The pharmacist portal is at `/pharmacist`. The patient scheduler uses the demo clock only in mock mode. Live mode uses the phone's actual time.
 
+Patient intake has four screens. Pick a distinct audio tile to preview English, Tamil, or Hindi, then confirm the language. Use the camera or gallery to choose a photo. The preview shows the original image and lets the patient retake it, replay consent, or send it. The upload receipt advances to the claim QR automatically or when the patient taps the cloud. Polling starts as soon as the upload succeeds. The interface uses symbols and spoken prompts, with accessible labels for assistive technology.
+
 ## Routing and HTTPS
 
 - **Rohith** arranges an HTTPS frontend origin reachable from Android Chrome, including a valid certificate on the phone. A laptop's plain HTTP LAN address may load the page while blocking camera access and service workers.
@@ -24,7 +26,7 @@ The patient route, `/`, supports language selection, consent-gated prescription 
 
 The shared `api` exposes upload, status, pharmacist claim, pharmacist approval, and two PDF downloads that return `Blob` objects. The mock switch is build-time, and mock uploads accept the two files in `assets/sample_rx/`. Mock approval status is shared across tabs on the same browser origin. Mock approval returns a pre-signed demo plan and fixed PDF fixtures. Live approval signs and exports the verified review.
 
-The claim QR encodes the prescription ID and claim token. The signed review's return QR opens the patient route with just the prescription ID. The live status API uses `pending_review`, `rejected`, and `signed`. For `signed`, the exact `{raw_payload, signature}` envelope is in `signed_plan`. The mock client uses `approved` with a flat envelope. A future `stopped` response must carry a signature over a payload with `status: "stopped"`, `plan_id`, and `issued_at`.
+The claim QR opens the pharmacist route with the prescription ID and claim token. The signed review's return QR opens the patient route with just the prescription ID. Live status polling requires the patient token from upload. The uploading browser remembers the latest prescription ID and patient token so its return link also works in a new tab. The return link alone cannot retrieve status on a different browser. The live status API uses `pending_review`, `rejected`, and `signed`. For `signed`, the exact `{raw_payload, signature}` envelope is in `signed_plan`. The mock client uses `approved` with a flat envelope. A future `stopped` response must carry a signature over a payload with `status: "stopped"`, `plan_id`, and `issued_at`.
 
 The scheduler interprets the plan's `HH:MM` times in Asia/Kolkata. It skips occurrences before `issued_at` and closes a dose window by the next scheduled occurrence of the same medicine. The patient can review recent expired doses without seeing pill quantities. IndexedDB stores the signed envelope and local adherence records separately from the mock routine. The screen re-verifies the envelope when it loads the stored routine.
 

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { mkdir, readdir } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { mkdir, readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
@@ -91,9 +92,11 @@ async function enterRow({ frequency, food, quantity }) {
   return row;
 }
 
-async function snapshot(page, name) {
+async function snapshot(page, name, selector) {
   if (!screenshots) return;
-  await page.screenshot({ path: join(screenshots, `${name}.png`), fullPage: true });
+  const path = join(screenshots, `${name}.png`);
+  if (selector) await page.locator(selector).screenshot({ path });
+  else await page.screenshot({ path, fullPage: true });
   if (evidence) await new Promise((resolve) => setTimeout(resolve, 1200));
 }
 
@@ -103,13 +106,42 @@ function elapsed(scene) {
 
 try {
   if (screenshots) await mkdir(screenshots, { recursive: true });
+  await patient.setViewportSize({ width: 390, height: 844 });
   await patient.goto(`${origin}/?demo=true`);
   await patientScreen('Choose a language');
-  await choose(languages[0]);
+  assert.equal(await patient.getByRole('button', { name: 'Confirm language' }).isDisabled(), true);
+  for (const [code, name] of [languages[1], languages[2], languages[0]]) {
+    const audio = patient.waitForResponse((response) => response.url().endsWith(`/audio/${code}/lang_sample.mp3`));
+    await patient.getByRole('button', { name, exact: true }).click();
+    assert.ok((await audio).ok());
+  }
+  assert.equal(await patient.getByRole('button', { name: 'Replay language preview' }).isEnabled(), true);
+  await snapshot(patient, 'patient-intake-1-language', '.patient-surface');
+  await patient.getByRole('button', { name: 'Use English' }).click();
   await patientScreen('Scan prescription');
-  await patient.getByLabel('Prescription photo').setInputFiles(fileURLToPath(new URL('../../assets/sample_rx/rx_clean_pass.jpg', import.meta.url)));
+  await snapshot(patient, 'patient-intake-2-capture', '.patient-surface');
+  const camera = patient.waitForEvent('filechooser');
+  await patient.getByRole('button', { name: 'Open prescription camera' }).click();
+  await (await camera).setFiles(fileURLToPath(new URL('../../assets/sample_rx/rx_conflict_refusal.jpg', import.meta.url)));
   await patientScreen('Confirm prescription upload');
+  await patient.getByRole('button', { name: 'Retake prescription photo' }).click();
+  await patientScreen('Scan prescription');
+  const cleanPhoto = fileURLToPath(new URL('../../assets/sample_rx/rx_clean_pass.jpg', import.meta.url));
+  const gallery = patient.waitForEvent('filechooser');
+  await patient.getByRole('button', { name: 'Open prescription gallery' }).click();
+  await (await gallery).setFiles(cleanPhoto);
+  await patientScreen('Confirm prescription upload');
+  const preview = patient.getByRole('img', { name: 'Captured prescription' });
+  const sha = await preview.evaluate(async (image) => {
+    await image.decode();
+    const bytes = await (await fetch(image.src)).arrayBuffer();
+    return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)));
+  });
+  assert.equal(Buffer.from(sha).toString('hex'), createHash('sha256').update(await readFile(cleanPhoto)).digest('hex'));
+  await snapshot(patient, 'patient-intake-3-preview', '.patient-surface');
   await patient.getByRole('button', { name: 'Agree and send photo' }).click();
+  await patientScreen('Prescription photo received');
+  await snapshot(patient, 'patient-intake-4-received', '.patient-surface');
   const claimQr = patient.getByRole('img', { name: 'Claim QR for the pharmacist' });
   await claimQr.waitFor();
   await patientScreen('Prescription claim QR');

@@ -3,8 +3,21 @@
   --maatra-primary-hover: #19483d;
   --maatra-background: #f7f9f8;
   --maatra-surface: #fff;
+  --maatra-paper: #fcfaf4;
   --maatra-secondary: #ddebe5;
   --maatra-ink: #24332f;
   --maatra-accent: #83b7a3;
   --maatra-line: #ccdcd4;
 }
+
+.maatra-mark {
+  display: inline-grid;
+  flex: none;
+  width: var(--maatra-mark-size, 36px);
+  aspect-ratio: 1;
+  place-items: center;
+  color: var(--maatra-primary);
+}
+
+.maatra-mark svg { grid-area: 1 / 1; width: 100%; height: 100%; }
+.maatra-mark svg + svg { width: 46%; height: 46%; color: var(--maatra-paper); }
