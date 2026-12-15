@@ -157,9 +157,9 @@
     {
       "clip_id": "state_repeat_q",
       "category": "safety_prompt",
-      "en": "If you already took this medicine, tap the green circle. If not, take it now.",
-      "ta": "நீங்கள் ஏற்கனவே இந்த மருந்தைச் சாப்பிட்டிருந்தால், பச்சை வட்டத்தைத் தட்டவும். இல்லையென்றால், இப்போது சாப்பிடவும்.",
-      "hi": "अगर आपने यह दवा पहले ही ले ली है, तो हरा गोला दबाएँ। अगर नहीं ली है, तो अभी ले लें।"
+      "en": "Have you already taken this medicine? Tap the check if you already took it. Tap the cross if you did not take it.",
+      "ta": "இந்த மருந்தை ஏற்கனவே எடுத்துக்கொண்டீர்களா? எடுத்திருந்தால் சரிக் குறியைத் தட்டவும். எடுக்கவில்லை என்றால் குறுக்குக் குறியைத் தட்டவும்.",
+      "hi": "क्या आपने यह दवा पहले ही ले ली है? अगर ले ली है तो सही का निशान दबाएँ। अगर नहीं ली है तो क्रॉस दबाएँ।"
     },
     {
       "clip_id": "state_expired_q",

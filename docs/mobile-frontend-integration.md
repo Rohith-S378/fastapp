@@ -1,6 +1,6 @@
 # Mobile frontend integration
 
-The patient route, `/`, supports language selection, consent-gated prescription uploads, and a signed routine preview in mock mode. The pharmacist portal is at `/pharmacist`. The demo controls emit local clock events. The patient scheduler will consume those events when it is integrated.
+The patient route, `/`, supports language selection, consent-gated prescription uploads, a claim QR, and an offline routine after signature verification. The pharmacist portal is at `/pharmacist`. The patient scheduler uses the demo clock only in mock mode. Live mode uses the phone's actual time.
 
 ## Routing and HTTPS
 
@@ -15,15 +15,20 @@ The patient route, `/`, supports language selection, consent-gated prescription 
 - [ ] On the patient page, confirm that the camera button opens the rear camera or image picker. Replay the consent in each language. Check that cancelling sends no photo and confirming sends it once.
 - [ ] In live mode, test a claim and an approval against FastAPI from the phone. The pharmacist workflow requires a network connection.
 - [ ] Download the approved card and stickers on the phone. Open both files and verify they are valid PDFs. The live approval loader and PDF mounting remain prerequisites.
-- [ ] Load the production patient route online and let the service worker finish installing. Switch to airplane mode, reload `/`, and check pictograms and playback in EN, TA, and HI. On a fresh installation, assets become available offline after this first online load.
+- [ ] Load the production patient route online and let the service worker finish installing. Load a signed plan and then switch to airplane mode. Reload `/` and check saved medication, history, pictograms, and playback in EN, TA, and HI.
+- [ ] Check due, repeat, expiry, and undo on Android with the signed mock routine. Check the distinct vibration patterns for due, repeat, and stop on a device that supports vibration.
 - [ ] Confirm the live API fails offline and approval data is absent from Cache Storage. The service worker precaches bundled assets and serves the offline patient shell. It does not store live prescription data.
 
 ## Shared client and demo fixtures
 
 The shared `api` exposes upload, status, pharmacist claim, pharmacist approval, and two PDF downloads that return `Blob` objects. The live HTTP paths match the backend contract. The mock switch is build-time, and mock uploads accept the two files in `assets/sample_rx/`. The mock status transition is local to the current browser tab. A separate, bundled demo public key verifies the mock approved plan. The live build uses `VITE_ED25519_PUBLIC_KEY_HEX` for verification.
 
+The claim QR encodes the prescription ID and claim token. Approval polling expects a terminal status of `approved`, `rejected`, or `stopped`. Approval and stop carry the signed `{raw_payload, signature}`. For a stop, the verified payload must include `status: "stopped"`, `plan_id`, and `issued_at`.
+
+The scheduler interprets the plan's `HH:MM` times in Asia/Kolkata. It skips occurrences before `issued_at` and closes a dose window by the next scheduled occurrence of the same medicine. The patient can review recent expired doses without seeing pill quantities. IndexedDB stores the signed envelope and local adherence records separately from the mock routine. The screen re-verifies the envelope when it loads the stored routine.
+
 Use the production build for service-worker tests. The Vite dev server serves the UI without registering the worker.
 
-The `patient_consent` and `patient_upload_sent` recordings were generated with eSpeak NG from the shared audio manifest. Check pronunciation with native speakers before the live demo.
+The `patient_consent`, `patient_upload_sent`, and revised `state_repeat_q` recordings were generated with eSpeak NG from the shared audio manifest. Check pronunciation with native speakers before the live demo.
 
 [Camera permissions and secure contexts](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia) · [FastAPI CORS configuration](https://fastapi.tiangolo.com/tutorial/cors/)

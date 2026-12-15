@@ -18,7 +18,7 @@ npm run dev
 
 Open `/` for the patient language and camera screens or `/pharmacist` for the pharmacist portal. The frontend uses the live API by default. Set `VITE_USE_MOCKS=true` in `frontend/.env.local` to use synthetic data, then restart Vite. In mock mode, select **Open demo prescription** on the pharmacist route or enter prescription ID `rx_upload_conflict_001` and claim token `demo-claim-token`.
 
-Append `?demo=true` to enable the demo clock. On the patient route in mock mode, choose a language and use the flask icon to preview the signed sample routine. From the frontend directory, run `npm run build` and `npm run preview` to test the production service worker. See the [mobile integration checklist](docs/mobile-frontend-integration.md) for HTTPS, API routing, and Android testing.
+Append `?demo=true` to enable the demo clock. On the patient route in mock mode, choose a language and use the flask icon to load the signed sample routine. Its first dose is one simulated hour away. Use **+1 hour** to reach it. From the frontend directory, run `npm run build` and `npm run preview` to test the production service worker. See the [mobile integration checklist](docs/mobile-frontend-integration.md) for HTTPS, API routing, and Android testing.
 
 ## Team ownership
 
@@ -77,16 +77,16 @@ See the [backend dependency handoffs](docs/backend-dependency-handoffs.md) for s
 - [x] Play offline audio clips in sequence with tap-to-replay and distinct due and repeat chimes.
 - [x] Build the zero-text EN, TA, and HI language picker with audio previews.
 - [x] Build the camera upload screen with consent and the audio prompt.
-- [ ] Show the pending claim QR without patient information and poll the prescription status.
-- [ ] Show the idle Sun-to-Moon arc and next-dose marker.
-- [ ] Show one due card at a time with dot progress, a color and shape badge, tablet or capsule silhouettes, food icons, replay, and a large confirmation button.
-- [ ] Store the signed plan and adherence log in IndexedDB. Verify the signature every time the plan loads and show the tampered state when verification fails.
-- [ ] Implement the absolute-time scheduler for scheduled, due, taken, and expired doses using the demo clock.
-- [ ] Add the 10-second visual undo after confirming a dose.
-- [ ] Add the acknowledgement-aware repeat screen with the “Already taken?” audio prompt.
-- [ ] Add the expired-dose review screen with tick and cross, no pill quantity, and a separate high-risk audio prompt.
-- [ ] Add the stop, rejected, and tampered screens with icons and audio.
-- [ ] Add the read-only, zero-numeral history drawer and distinct haptics for due, repeat, and stop states.
+- [x] Show the pending claim QR without patient information and poll the prescription status.
+- [x] Show the idle Sun-to-Moon arc and next-dose marker.
+- [x] Show one due card at a time with dot progress, a color and shape badge, tablet or capsule silhouettes, food icons, replay, and a large confirmation button.
+- [x] Store the signed plan and adherence log in IndexedDB. Verify the signature every time the plan loads and show the tampered state when verification fails.
+- [x] Implement the absolute-time scheduler for scheduled, due, taken, and expired doses with a separate demo clock in mock mode.
+- [x] Add the 10-second visual undo after confirming a dose.
+- [x] Add the acknowledgement-aware repeat screen with the “Already taken?” audio prompt.
+- [x] Add the expired-dose review screen with tick and cross, no pill quantity, and a separate high-risk audio prompt.
+- [x] Add the stop, rejected, and tampered screens with icons and audio.
+- [x] Add the read-only, zero-numeral history drawer and distinct haptics for due, repeat, and stop states.
 
 ### Sharvesh S — Pharmacist portal and Adaption classifier
 

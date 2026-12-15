@@ -25,6 +25,9 @@ export const demoClock = {
   advanceHours(hours) {
     if ([1, 4, 24].includes(hours)) update(snapshot.offsetMs + hours * 3_600_000, 'advance');
   },
+  advanceTo(at) {
+    if (Number.isFinite(at) && at > demoClock.now()) update(at - Date.now(), 'advance');
+  },
   triggerRepeat: () => update(snapshot.offsetMs, 'repeat'),
   triggerExpiry: () => update(snapshot.offsetMs, 'expiry'),
 };
