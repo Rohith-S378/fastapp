@@ -120,6 +120,20 @@
       "hi": "अपनी दवा की पर्ची स्कैन करने के लिए कैमरा दबाएँ।"
     },
     {
+      "clip_id": "patient_consent",
+      "category": "safety_prompt",
+      "en": "Sending shares your prescription photo over the internet. Gemini reads it and a pharmacist reviews it. Tap the send arrow to agree, or the cross to cancel.",
+      "ta": "அனுப்பினால் உங்கள் மருந்துச் சீட்டின் படம் இணையம் வழியாகப் பகிரப்படும். ஜெமினி அதைப் படிக்கும். மருந்தாளர் அதைச் சரிபார்ப்பார். சம்மதம் என்றால் அனுப்பும் அம்பைத் தட்டவும். வேண்டாம் என்றால் குறுக்குக் குறியைத் தட்டவும்.",
+      "hi": "भेजने पर आपकी दवा की पर्ची की तस्वीर इंटरनेट से साझा होगी। जेमिनी उसे पढ़ेगा और फ़ार्मासिस्ट उसकी जाँच करेगा। सहमति देने के लिए भेजने वाला तीर दबाएँ। रद्द करने के लिए क्रॉस दबाएँ।"
+    },
+    {
+      "clip_id": "patient_upload_sent",
+      "category": "safety_prompt",
+      "en": "Your prescription photo was sent for pharmacist review.",
+      "ta": "உங்கள் மருந்துச் சீட்டின் படம் மருந்தாளரின் சரிபார்ப்புக்கு அனுப்பப்பட்டது.",
+      "hi": "आपकी दवा की पर्ची की तस्वीर फ़ार्मासिस्ट की जाँच के लिए भेज दी गई है।"
+    },
+    {
       "clip_id": "state_pending_qr",
       "category": "safety_prompt",
       "en": "Please show this screen to your pharmacist.",

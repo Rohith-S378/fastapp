@@ -16,9 +16,9 @@ npm ci
 npm run dev
 ```
 
-Open `/` for the patient shell or `/pharmacist` for the pharmacist portal. The frontend uses the live API by default. Set `VITE_USE_MOCKS=true` in `frontend/.env.local` to use synthetic data, then restart Vite. In mock mode, select **Open demo prescription** or enter prescription ID `rx_upload_conflict_001` and claim token `demo-claim-token`.
+Open `/` for the patient language and camera screens or `/pharmacist` for the pharmacist portal. The frontend uses the live API by default. Set `VITE_USE_MOCKS=true` in `frontend/.env.local` to use synthetic data, then restart Vite. In mock mode, select **Open demo prescription** on the pharmacist route or enter prescription ID `rx_upload_conflict_001` and claim token `demo-claim-token`.
 
-Append `?demo=true` to enable the demo clock. From the frontend directory, run `npm run build` and `npm run preview` to test the production service worker. See the [mobile integration checklist](docs/mobile-frontend-integration.md) for HTTPS, API routing, and Android testing.
+Append `?demo=true` to enable the demo clock. On the patient route in mock mode, choose a language and use the flask icon to preview the signed sample routine. From the frontend directory, run `npm run build` and `npm run preview` to test the production service worker. See the [mobile integration checklist](docs/mobile-frontend-integration.md) for HTTPS, API routing, and Android testing.
 
 ## Team ownership
 
@@ -62,8 +62,8 @@ See the [backend dependency handoffs](docs/backend-dependency-handoffs.md) for s
 - [x] Implement consent-gated `POST /api/rx/upload` and store intake records in SQLite.
 - [x] Verify clean, conflicting, and unsupported uploads locally with mocked Gemini.
 - [ ] Verify live Gemini uploads with `rx_clean_pass.jpg` and `rx_conflict_refusal.jpg`.
-- [ ] Add `GET /api/rx/{rx_id}/status` for pending, rejected, and signed approved plans.
-- [ ] Add `POST /api/pharmacist/claim` with token validation, crops, flags, and blind-entry metadata.
+- [x] Add `GET /api/rx/{rx_id}/status` for pending, rejected, and signed approved plans.
+- [x] Add `POST /api/pharmacist/claim` with token validation, crops, flags, and blind-entry metadata.
 - [ ] Add `POST /api/pharmacist/approve` with medicine count, blind-entry matching, quantity checks, and row confirmations.
 - [ ] Assign medicine identities and audio clips, and integrate Rohith's Ed25519 signer.
 - [ ] Record pharmacist approvals in an append-only, hash-chained SQLite audit log with the previous hash, reviewer ID, and review changes.
@@ -73,10 +73,10 @@ See the [backend dependency handoffs](docs/backend-dependency-handoffs.md) for s
 
 ### Shyam Shivaji J — Patient PWA and offline dose engine
 
-- [ ] Build the single-screen patient flow against `mock_clean_approved_plan.json` for the initial checkpoint.
-- [ ] Play offline audio clips in sequence with tap-to-replay and distinct due and repeat chimes.
-- [ ] Build the zero-text EN, TA, and HI language picker with audio previews.
-- [ ] Build the camera upload screen with consent and the audio prompt.
+- [x] Build the single-screen patient flow and signed routine preview derived from `mock_clean_approved_plan.json`.
+- [x] Play offline audio clips in sequence with tap-to-replay and distinct due and repeat chimes.
+- [x] Build the zero-text EN, TA, and HI language picker with audio previews.
+- [x] Build the camera upload screen with consent and the audio prompt.
 - [ ] Show the pending claim QR without patient information and poll the prescription status.
 - [ ] Show the idle Sun-to-Moon arc and next-dose marker.
 - [ ] Show one due card at a time with dot progress, a color and shape badge, tablet or capsule silhouettes, food icons, replay, and a large confirmation button.

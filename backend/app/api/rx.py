@@ -1,4 +1,6 @@
+import json
 import sqlite3
+from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Request, Response
 from PIL import Image
@@ -8,11 +10,16 @@ from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile
 from starlette.formparsers import MultiPartException, MultiPartParser
 
-from ..db.base import save_upload
+from ..db.base import claim_upload, get_upload_status, save_upload
 from ..extraction.cropper import MAX_IMAGE_BYTES, crop_base64, jpeg_bytes, load_image
 from ..extraction.gemini_client import ExtractionFailed, ExtractionUnavailable, extract_prescription
 from ..safety_gate.validator import validate_medicine
-from ..schemas.prescription import UploadResponse
+from ..schemas.prescription import (
+    PharmacistClaimRequest,
+    PharmacistClaimResponse,
+    PrescriptionStatusResponse,
+    UploadResponse,
+)
 
 
 router = APIRouter()
@@ -148,3 +155,79 @@ async def upload(request: Request, response: Response) -> UploadResponse:
     result = await run_in_threadpool(assess_upload, data)
     response.headers["Cache-Control"] = "no-store"
     return result
+
+
+@router.get(
+    "/api/rx/{rx_id}/status",
+    response_model=PrescriptionStatusResponse,
+)
+def prescription_status(
+    rx_id: UUID,
+    response: Response,
+) -> PrescriptionStatusResponse:
+    response.headers["Cache-Control"] = "no-store"
+
+    try:
+        result = get_upload_status(str(rx_id))
+    except (sqlite3.Error, ValueError, json.JSONDecodeError) as error:
+        raise HTTPException(503, "Prescription status storage is unavailable") from error
+
+    if result is None:
+        raise HTTPException(404, "Prescription not found")
+
+    stored_status, review_data = result
+    if stored_status in {"pending_review", "pharmacist_claimed", "rejected"}:
+        patient_status = "rejected" if stored_status == "rejected" else "pending_review"
+        return PrescriptionStatusResponse(
+            rx_id=str(rx_id),
+            status=patient_status,
+            signed_plan=None,
+        )
+
+    if stored_status == "signed":
+        signed_plan = review_data.get("signed_plan")
+        if not isinstance(signed_plan, dict):
+            raise HTTPException(503, "Signed prescription plan is unavailable")
+        return PrescriptionStatusResponse(
+            rx_id=str(rx_id),
+            status="signed",
+            signed_plan=signed_plan,
+        )
+
+    raise HTTPException(503, "Prescription has an unsupported workflow status")
+
+
+@router.post(
+    "/api/pharmacist/claim",
+    response_model=PharmacistClaimResponse,
+)
+def claim_prescription(
+    request: PharmacistClaimRequest,
+    response: Response,
+) -> PharmacistClaimResponse:
+    response.headers["Cache-Control"] = "no-store"
+
+    try:
+        result = claim_upload(str(request.rx_id), request.claim_token)
+    except PermissionError as error:
+        raise HTTPException(403, "Invalid claim token") from error
+    except (sqlite3.Error, ValueError, json.JSONDecodeError) as error:
+        raise HTTPException(503, "Prescription claim storage is unavailable") from error
+
+    if result is None:
+        raise HTTPException(404, "Prescription not found")
+
+    stored_status, review_data = result
+    if stored_status != "pharmacist_claimed":
+        raise HTTPException(409, "Prescription is not available for pharmacist review")
+
+    try:
+        return PharmacistClaimResponse(
+            rx_id=str(request.rx_id),
+            status="claimed",
+            upload_status=review_data["upload_status"],
+            is_handwritten=review_data["is_handwritten"],
+            medicines=review_data["medicines"],
+        )
+    except (KeyError, TypeError, ValueError) as error:
+        raise HTTPException(503, "Stored prescription review data is incomplete") from error
