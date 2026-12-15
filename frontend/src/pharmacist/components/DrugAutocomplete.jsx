@@ -11,19 +11,18 @@ const drugs = catalogue.map((drug) => ({
   searchText: normalize([drug.brand_name, drug.generic_name, ...drug.aliases, drug.strength, drug.form].join(' ')),
 }));
 
-export default function DrugAutocomplete({ catalogId }) {
+export default function DrugAutocomplete({ catalogId, draft, onDraftChange }) {
   const id = useId();
-  const [selected, setSelected] = useState(() => drugs.find((drug) => drug.id === catalogId));
-  const [query, setQuery] = useState(() => selected?.brand_name ?? '');
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
+  const selected = drugs.find((drug) => drug.id === (draft ? draft.catalogId : catalogId));
+  const query = draft?.query ?? selected?.brand_name ?? '';
   const terms = normalize(query).split(' ').filter(Boolean);
   const matches = drugs.filter((drug) => terms.every((term) => drug.searchText.includes(term))).slice(0, 8);
   const showList = open && matches.length > 0;
 
   function choose(drug) {
-    setSelected(drug);
-    setQuery(drug.brand_name);
+    onDraftChange({ catalogId: drug.id, query: drug.brand_name });
     setActive(-1);
     setOpen(false);
   }
@@ -51,7 +50,7 @@ export default function DrugAutocomplete({ catalogId }) {
         <input id={id} role="combobox" autoComplete="off" aria-autocomplete="list" aria-expanded={showList}
           aria-controls={showList ? `${id}-choices` : undefined} value={query} placeholder="Search brand or generic name"
           aria-activedescendant={showList && matches[active] ? `${id}-${matches[active].id}` : undefined}
-          onChange={(event) => { setQuery(event.target.value); setSelected(undefined); setOpen(true); setActive(-1); }}
+          onChange={(event) => { onDraftChange({ query: event.target.value }); setOpen(true); setActive(-1); }}
           onFocus={() => setOpen(true)} onBlur={() => { setOpen(false); setActive(-1); }} onKeyDown={onKeyDown} />
       </div>
       {showList && (
