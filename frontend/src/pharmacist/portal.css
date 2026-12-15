@@ -240,6 +240,13 @@
 .pharmacist-portal .drug-details { display: flex; flex-wrap: wrap; gap: 7px 15px; margin: 8px 0 0; padding: 8px 10px; border-radius: 6px; background: var(--ground); }
 .pharmacist-portal :is(.drug-details dt, .field-feedback) { color: var(--muted); font-size: .75rem; }
 .pharmacist-portal .drug-details dd { margin: 0; font-size: .8125rem; }
+.pharmacist-portal .medicine-reference { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 14px; }
+.pharmacist-portal .medicine-reference h3 { margin: 0; font-size: 1rem; }
+.pharmacist-portal .medicine-reference dl { display: grid; gap: 10px; margin: 10px 0; }
+.pharmacist-portal .medicine-reference dt { font-weight: 650; }
+.pharmacist-portal .medicine-reference dd { margin: 2px 0 0; }
+.pharmacist-portal .medicine-reference ul { padding-inline-start: 20px; }
+.pharmacist-portal .medicine-reference a { color: inherit; text-decoration: underline; overflow-wrap: anywhere; }
 
 @media (min-width: 680px) {
   .pharmacist-portal .portal-header-inner { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); padding: 10px 24px; }

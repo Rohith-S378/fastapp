@@ -8,6 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from .app.api.rx import router
 from .app.api.approval import router as approval_router
+from .app.api.medicine_reference import router as medicine_reference_router
 from .app.db.base import init_db
 
 
@@ -25,6 +26,7 @@ origins.extend(origin.strip() for origin in os.getenv("CORS_ORIGINS", "").split(
 app.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=["GET", "POST"], allow_headers=["Content-Type", "Authorization"])
 app.include_router(router)
 app.include_router(approval_router)
+app.include_router(medicine_reference_router)
 
 
 @app.middleware("http")

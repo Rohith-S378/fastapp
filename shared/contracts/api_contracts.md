@@ -143,6 +143,12 @@ Errors use FastAPI's standard `{"detail": "..."}` response shape.
 - Rejected prescriptions cannot be claimed.
 - The endpoint does not approve, alter, or sign a medication plan.
 
+## `GET /api/pharmacist/catalogue/{catalog_id}/reference`
+
+Send the pharmacist bearer key. The response contains the catalogue ID, source links, reference scope, optional formulation note and optional label dosing. Gemini reads the linked references and can return a summary of uses, precautions and side effects. If Gemini cannot read the references or return a usable summary, the API still returns the sources and any verified product label dosing.
+
+The request uses only the catalogue ID. The lookup sends no prescription fields, images or reviewer credentials to Gemini. The reference does not enter the approval payload or signed plan. Numeric dosing is shown only from the curated label for the exact product. Ingredient references and uncertain formulations provide sources for independent review.
+
 ## `POST /api/pharmacist/approve`
 
 Send the assigned reviewer's bearer key with the JSON body below. Confirm each original row once and submit its claim `row_number`. The order of the submitted rows can differ from the claim. Times use Asia/Kolkata. If the prescription uses a frequency abbreviation without a numeric dose pattern, each slot needs an explicit pill quantity.

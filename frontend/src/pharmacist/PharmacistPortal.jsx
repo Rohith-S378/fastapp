@@ -10,7 +10,7 @@ import { claimCredentials } from './claimCredentials.js';
 import './portal.css';
 
 export default function PharmacistPortal({ claimPrescription = claimDemo, isDemo = claimPrescription === claimDemo,
-  approvePrescription, downloadCard, downloadStickers, signingPublicKey }) {
+  approvePrescription, getMedicineReference, downloadCard, downloadStickers, signingPublicKey }) {
   const [session, setSession] = useState(null);
   const { review, count, signed, rejected } = session ?? {};
   const main = useRef(null);
@@ -104,7 +104,9 @@ export default function PharmacistPortal({ claimPrescription = claimDemo, isDemo
         )}
         {step === 'review' && <ReviewTriagePage review={review} countVerified={Boolean(count)}
           onApprove={approvePrescription ? signReview : null}
-          onReject={approvePrescription ? rejectReview : null} />}
+          onReject={approvePrescription ? rejectReview : null}
+          loadReference={getMedicineReference && ((catalogId, { signal }) =>
+            getMedicineReference(catalogId, { signal, reviewerKey: session.reviewerKey }))} />}
         {step === 'rejected' && <section className="review-layout" aria-labelledby="rejected-title">
           <header className="page-heading"><div>
             <h1 id="rejected-title" tabIndex={-1}>Prescription rejected</h1>

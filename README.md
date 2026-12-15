@@ -107,6 +107,7 @@ See the [shared local and Adaption classifier pipeline](scripts/ai/classifier_pi
 - [x] Build the pharmacist claim workspace with QR scanning and manual prescription ID and claim token entry against the demo claim.
 - [x] Build the triage-sorted evidence layout with each prescription crop beside its safety flags and catalogue field, starting with `mock_conflict_gate_response.json`.
 - [x] Add catalogue autocomplete for drug, generic name, strength, and form.
+- [x] Show a pharmacist medicine reference with Gemini summaries, sources, and dosing from verified product labels.
 - [x] Define the claim response and pharmacist approval request fields for backend integration.
 - [x] Require the pharmacist to independently count the prescription's medicine lines before unlocking the extracted rows.
 - [x] Review one medicine at a time on mobile, tablet, and desktop, preserving source row numbers, safety flags, and catalogue drafts. See the [pharmacist integration notes](frontend/src/pharmacist/DESIGN.md).

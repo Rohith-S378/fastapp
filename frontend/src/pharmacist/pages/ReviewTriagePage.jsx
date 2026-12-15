@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 
 import { ArrowLeft, ArrowRight, Check, FileText, Maximize2, ShieldAlert, TriangleAlert, X } from 'lucide-react';
 import ApprovalFields from '../components/ApprovalFields.jsx';
 import DrugAutocomplete from '../components/DrugAutocomplete.jsx';
+import MedicineReference from '../components/MedicineReference.jsx';
 import { checkDraft, makeDraft } from '../reviewDraft.js';
 
 const FLAG_LABELS = {
@@ -85,7 +86,7 @@ function PrescriptionCrop({ src, status, name, onError, original = false }) {
   );
 }
 
-export default function ReviewTriagePage({ review, countVerified, onApprove, onReject }) {
+export default function ReviewTriagePage({ review, countVerified, onApprove, onReject, loadReference }) {
   const [index, setIndex] = useState(0);
   const [catalogueDrafts, setCatalogueDrafts] = useState({});
   const [drafts, setDrafts] = useState(() => Object.fromEntries(review.medicines.map((row) => [row.row_number, makeDraft(row, needsBlindEntry(review, row))])));
@@ -100,6 +101,7 @@ export default function ReviewTriagePage({ review, countVerified, onApprove, onR
   const flagged = rows.filter((row) => row.triage_flags.length > 0).length;
   const row = rows[index];
   const name = row?.brand || row?.name || `Medicine line ${row?.row_number}`;
+  const selectedId = row && drafts[row.row_number].catalog_id;
   const blind = row && needsBlindEntry(review, row);
   const adaption = row?.adaption_triage;
   const reviewFlags = review.review_flags ?? [];
@@ -278,9 +280,14 @@ export default function ReviewTriagePage({ review, countVerified, onApprove, onR
             {blind && (!onApprove || active.blocked) && (
               <p className="blind-entry"><ShieldAlert size={17} aria-hidden="true" /> Independent entry required</p>
             )}
-            <DrugAutocomplete catalogId={row.catalog_id} draft={catalogueDrafts[row.row_number]} onDraftChange={changeCatalogue} />
+            <DrugAutocomplete catalogId={row.catalog_id} writtenName={row.brand || row.name}
+              draft={catalogueDrafts[row.row_number]} onDraftChange={changeCatalogue} />
             {onApprove && !active.blocked && <ApprovalFields draft={drafts[row.row_number]} check={active}
               blind={blind} onChange={(value) => setDrafts((previous) => ({ ...previous, [row.row_number]: value }))} />}
+            {loadReference && (selectedId
+              ? <MedicineReference key={selectedId} catalogId={selectedId} loadReference={loadReference}
+                  showDosing={!blind || active.complete} />
+              : <p className="field-feedback">Select the exact catalogue medicine to open its reference.</p>)}
           </div>
         </article>
       </div>}
